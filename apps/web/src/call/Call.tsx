@@ -415,7 +415,7 @@ function Switch({ label, note, on, set }: { label: string; note?: string; on: bo
         {label}
         {note && <small>{note}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} />
+      <input type="checkbox" switch="" role="switch" checked={on} onChange={(e) => set(e.target.checked)} />
     </label>
   )
 }

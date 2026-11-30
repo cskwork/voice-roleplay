@@ -493,7 +493,7 @@ export function LiveTalk({
   const wide = useWide('(min-width: 821px)')
 
   // New AI turn → hint ladder starts again. Hints (and the translation) belong to this newest AI line only.
-  const lastAiCaption = [...s.captions].reverse().find((c) => c.kind === 'ai')
+  const lastAiCaption = s.captions.findLast((c) => c.kind === 'ai')
   const lastAi = lastAiCaption?.response_id
   const aiLine = lastAiCaption ? lastAiCaption.segments.filter((x) => x.status !== 'dropped').map((x) => x.text).join(' ') : ''
   const [gloss, setGloss] = useState<{ id: string; ko: string } | null>(null)

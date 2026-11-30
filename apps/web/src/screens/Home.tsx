@@ -16,7 +16,7 @@ export function Home() {
   const [difficulty, setDifficulty] = useState<Difficulty>(settings.difficulty)
   const [optIn, setOptIn] = useState(settings.history_opt_in)
   const modeInfo = health?.modes[mode === 'talk' ? 'realtime' : 'recorded']
-  const sorted = [...scenarios].sort((a, b) => {
+  const sorted = scenarios.toSorted((a, b) => {
     const order = ['friend_intro', 'snack_choice', 'weekend_plan', 'lost_and_found', 'cafe_order', 'directions']
     const rank = (s: Scenario) => { const i = order.indexOf(s.scenario_id); return i < 0 ? order.length : i }
     return rank(a) - rank(b)

@@ -112,7 +112,7 @@ export function Practice({ parts }: { parts: string[] }) {
   const items = itemsFor(sc, tab)
   const item = items.find((i) => i.id === itemId) ?? items[0]
   const thread = roleplayThread(sc).turns
-  const lastAi = [...thread].reverse().find((t) => t.who === 'ai')
+  const lastAi = thread.findLast((t) => t.who === 'ai')
   const recorded = app.health?.modes.recorded
   const ttsReady = app.health?.components.tts?.ready ?? false
   const disabledReason = !app.health ? '모델 상태를 확인하는 중이에요' : recorded?.available ? null : (recorded?.reason_ko ?? '녹음형 분석을 지금 사용할 수 없어요')

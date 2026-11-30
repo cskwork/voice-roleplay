@@ -135,7 +135,7 @@ function spinePaths(sp, v, name) {
   const m = pts.length - 1;
   const r1 = f1(ws[m] / 2);
   const r0 = f1(ws[0] / 2);
-  const rev = right.slice().reverse();
+  const rev = right.toReversed();
   const d = `M${f1(left[0][0])} ${f1(left[0][1])}${bez(left)}A${r1} ${r1} 0 0 0 ${f1(right[m][0])} ${f1(right[m][1])}${bez(rev)}A${r0} ${r0} 0 0 0 ${f1(left[0][0])} ${f1(left[0][1])}Z`;
   let rim = null;
   if (sp.rimLine) {
@@ -157,10 +157,14 @@ export class Rig {
     if (!rig) throw new Error('Rig: pass { rig } from loadRig(id)');
     this.def = rig.def;
     this.id = rig.id;
-    host.innerHTML = rig.svg
+    // Parse as XML (never as HTML) so the markup cannot run script, then adopt the node into this document.
+    const markup = rig.svg
       .replace(/\bid="([^"]+)"/g, `id="${prefix}-$1"`)
       .replace(/href="#([^"]+)"/g, `href="#${prefix}-$1"`)
       .replace(/url\(#([^)]+)\)/g, `url(#${prefix}-$1)`);
+    const parsed = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
+    if (parsed.localName !== 'svg') throw new Error(`Rig: ${rig.id} is not well-formed SVG`);
+    host.replaceChildren(document.importNode(parsed, true));
     this.svg = host.querySelector('svg');
     this.svg.setAttribute('width', size);
     this.svg.setAttribute('height', size);
