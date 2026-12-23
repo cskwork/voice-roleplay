@@ -11,6 +11,8 @@ export interface UserCaption {
   text: string
   final: boolean
   revision?: number
+  /** Typed instead of spoken: no recognition involved. */
+  typed?: boolean
 }
 
 export interface AiSegment {
@@ -31,12 +33,16 @@ export type Caption = UserCaption | AiCaption
 export type CaptionAction =
   | { type: 'speech.started'; turn_id: string }
   | { type: 'asr.partial'; turn_id: string; text: string }
-  | { type: 'asr.final'; turn_id: string; text: string; revision?: number }
-  | { type: 'echo.suspected' }
+  | { type: 'asr.final'; turn_id: string; text: string; revision?: number; typed?: boolean }
+  /** The turn was thrown away (discarded, or its recognition failed): it never gets a final transcript. */
+  | { type: 'turn.dropped'; turn_id: string }
+  /** Nothing more will be recognised: the echo check, or the connection is gone. */
+  | { type: 'echo.suspected' | 'closed' }
   | { type: 'response.text'; response_id: string; segment_id: string; text: string }
   | { type: 'segment.status'; response_id: string; segment_id: string; status: SegmentStatus }
   | { type: 'response.done'; response_id: string }
-  | { type: 'response.cancelled'; response_id: string }
+  /** `read`: the learner answered in writing, so the lines on screen count as taken in, not as cut off. */
+  | { type: 'response.cancelled'; response_id: string; read?: boolean }
   | { type: 'reset' }
 
 function updateUser(items: Caption[], turnId: string, fn: (c: UserCaption | undefined) => UserCaption | null): Caption[] {
@@ -67,13 +73,17 @@ export function captionsReducer(items: Caption[], a: CaptionAction): Caption[] {
     case 'speech.started':
       return updateUser(items, a.turn_id, (c) => c ?? { kind: 'user', turn_id: a.turn_id, text: '', final: false })
     case 'asr.partial':
-      // A late partial must not overwrite the final transcript.
-      return updateUser(items, a.turn_id, (c) => (c?.final ? c : { kind: 'user', turn_id: a.turn_id, text: a.text, final: false }))
+      // A late partial must not overwrite the final transcript, nor bring back a turn that was dropped:
+      // only `speech.started` opens a bubble.
+      return updateUser(items, a.turn_id, (c) => (!c ? null : c.final ? c : { ...c, text: a.text }))
     case 'asr.final':
       // Empty final = silence/noise that was discarded; drop the placeholder.
       return updateUser(items, a.turn_id, () =>
-        a.text.trim() ? { kind: 'user', turn_id: a.turn_id, text: a.text, final: true, revision: a.revision } : null,
+        a.text.trim() ? { kind: 'user', turn_id: a.turn_id, text: a.text, final: true, revision: a.revision, ...(a.typed ? { typed: true } : {}) } : null,
       )
+    case 'turn.dropped':
+      return items.filter((c) => c.kind !== 'user' || c.final || c.turn_id !== a.turn_id)
+    case 'closed':
     case 'echo.suspected':
       return items.filter((c) => c.kind !== 'user' || c.final)
     case 'response.text':
@@ -94,12 +104,15 @@ export function captionsReducer(items: Caption[], a: CaptionAction): Caption[] {
       return updateAi(
         items,
         a.response_id,
-        (c) => ({ ...c, segments: c.segments.map((s) => (s.segment_id === a.segment_id ? { ...s, status: a.status } : s)) }),
+        // A segment that was already played (or read) cannot be cut off afterwards.
+        (c) => ({ ...c, segments: c.segments.map((s) => (s.segment_id === a.segment_id && !(s.status === 'played' && a.status === 'interrupted') ? { ...s, status: a.status } : s)) }),
         false,
       )
     case 'response.done':
       return updateAi(items, a.response_id, (c) => (c.state === 'streaming' ? { ...c, state: 'done' } : c), false)
     case 'response.cancelled':
+      if (a.read)
+        return updateAi(items, a.response_id, (c) => (c.state === 'cancelled' ? c : { ...c, state: 'done', segments: c.segments.map((s) => (s.status === 'playing' || s.status === 'queued' ? { ...s, status: 'played' } : s)) }), false)
       return updateAi(
         items,
         a.response_id,

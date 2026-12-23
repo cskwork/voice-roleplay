@@ -48,6 +48,7 @@ COMMIT_WAIT_S = 0.5
 FILLERS = ("um", "uh", "and", "but", "because", "so", "or", "the", "a", "to", "like", "i mean")
 HISTORY_WINDOW = 12  # history entries the roleplay prompt keeps verbatim (vr_feedback.prompts: 6 turns)
 MAX_LEARNER_FACTS = 8
+MAX_TYPED_CHARS = 400
 
 CALL_BYE_FALLBACK = "Bye-bye! See you soon!"
 
@@ -504,6 +505,37 @@ class RealtimeEngine:
         self.carry_text, self.carry_turn = "", None
         await self._start_response(tid, user_text)
 
+    async def h_input_text(self, ev: dict) -> None:
+        """A turn the learner typed: the same path as a final transcript, without VAD, ASR, speech metrics or the
+        echo check. It takes the floor like speech does, so a reply in progress is cancelled."""
+        tid, raw = ev["turn_id"], ev["text"]
+        if not isinstance(tid, str) or not 0 < len(tid) <= 64 or not isinstance(raw, str):
+            raise ValueError("input.text")
+        text = " ".join(raw.split())
+        if not 0 < len(text) <= MAX_TYPED_CHARS:
+            raise ValueError("text")
+        if tid in self.finals:  # idempotent, like input.commit
+            await self.send("asr.final", turn_id=tid, text=self.finals[tid], transcript_revision=1, typed=True)
+            return
+        # A spoken turn still being transcribed is answered first: two turns at once would mean two replies at once.
+        if not self.started or self.paused or self.s.call or "finalizing" in self.turn_status.values():
+            await self.send_error("INVALID_STATE", turn_id=tid)
+            return
+        self.turn_status[tid] = "final"  # claimed before the first await
+        self.finals[tid] = text
+        await self._discard_utterance()
+        if self.response is not None and not self.response.playback_finished():
+            await self._cancel_response(self.response, "input_text")
+        await self.send("asr.final", turn_id=tid, text=text, transcript_revision=1, typed=True)
+        self._fold_all()
+        self.s.record_turn(self.svc, {
+            "turn_id": tid, "turn_index": self.s.next_turn_index(), "role": "user", "text": text, "typed": True,
+            "transcript_revision": 1, "metrics": None, "created_at": time.time(),
+        })
+        user_text = f"{self.carry_text} {text}".strip()
+        self.carry_text, self.carry_turn = "", None
+        await self._start_response(tid, user_text)
+
     async def _flush_carry(self) -> None:
         """A merged turn is waiting but the follow-up produced no usable text: answer what we have."""
         if self.carry_text and (self.utt is None or not self.utt.announced):
@@ -728,9 +760,11 @@ class RealtimeEngine:
             resp.cancel_event.set()  # before the send: the producer may close the stream while this waits
             self.s.epoch += 1
             await self._send_locked("response.cancelled", None, response_id=resp.response_id, reason=reason)
+        # A learner who answers in writing has read the caption, so the shown lines stay in the conversation.
+        shown = "text_only" if reason == "input_text" else "interrupted"
         for seg in resp.segments.values():
             if seg.status in ("pending", "sent"):
-                seg.status = "interrupted"
+                seg.status = shown
         self._fold(resp)
         if resp.tts_request:
             self._spawn(self.tts.cancel(resp.tts_request))
@@ -1048,6 +1082,7 @@ class RealtimeEngine:
         "session.start": h_session_start,
         "input.start": h_input_start,
         "input.commit": h_input_commit,
+        "input.text": h_input_text,
         "response.cancel": h_response_cancel,
         "response.retry": h_response_retry,
         "session.pause": h_session_pause,

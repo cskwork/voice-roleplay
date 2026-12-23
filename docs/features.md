@@ -14,6 +14,7 @@ Every screenshot below is real app output; for the captures, the learner's lines
 - **Barge-in.** Start talking while the AI speaks and it stops, marks where it stopped and listens. Only the words it actually said stay in the history.
 - **Hint ladder.** Stuck? Take one step at a time: the Korean meaning of the AI's last line, then key words, then a full example sentence.
 - **Goals and a session summary.** Each scenario has goals that tick off as you reach them. Afterwards you see what you said and a more natural way to say a line, with a "say it again" drill.
+- **Type instead.** No microphone, or a quiet room? Start without one, or switch between talking and typing in the middle of a conversation. The AI still answers out loud, and typed lines are marked as typed.
 
 ## Recorded practice
 
@@ -23,6 +24,10 @@ Every screenshot below is real app output; for the captures, the learner's lines
 | Live captions | Barge-in | Summary and "say it again" | My take vs model voice |
 |---|---|---|---|
 | <img src="../site/img/phone-t2-partial.webp" width="200" alt="A live caption 'Could I…' shown as a dashed line while the learner is still talking."> | <img src="../site/img/phone-barge-cancelled.webp" width="200" alt="The AI's line marked 'stopped while speaking' with a 'stopped here' marker, and the learner's new line being recognised."> | <img src="../site/img/phone-summary-feedback.webp" width="200" alt="Session summary with three goals reached and a suggestion to say 'I'd like to pay with my phone.'"> | <img src="../site/img/phone-result-pron.webp" width="200" alt="Recorded-practice result with per-word 'my take' and 'model voice' buttons and a pitch contour labelled reference only, not a score."> |
+
+## Review
+
+With history on, suggested expressions come back after 1, 3, 7 and 14 days. You see only first letters, say the sentence, then check it. The same screen keeps every saved expression and the full script of past conversations, each of which can be deleted on its own, and downloads the history as Markdown or JSON.
 
 Four scenarios so far: ordering at a cafe, asking for directions, hotel check-in and a job interview. Their sentences and translations are drafts that still need native-speaker review ([`content/README.md`](../content/README.md)).
 

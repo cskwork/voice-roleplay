@@ -294,7 +294,15 @@ session started while the job was being analysed.
 
 Additional endpoints (Speak-style learning loop):
 - `GET /api/review/due` → saved expressions due for spaced review (Leitner boxes 1–5; intervals 0,1,3,7,14 days), only if history opt-in.
+- `POST /api/review` `{"text_en","text_ko"?,"source_type"?,"source_id"?}` → 201 and the stored item. A sentence is saved once: when `text_en`
+  is already saved, the answer is that existing item, with its own `item_id`; its review schedule and
+  its note do not change (a different `text_ko` is not stored).
 - `POST /api/review/{item_id}/grade` `{"result":"again|good"}`.
+- `GET /api/review/items` → `{"items": [...]}`: every saved expression, next due first (same item shape as `due`). `DELETE /api/review/{item_id}`.
+- `DELETE /api/history/sessions/{session_id}` and `DELETE /api/history/attempts/{attempt_id}` delete one stored record with its transcripts
+  and feedback; expressions already saved for review stay. `INVALID_STATE` while a realtime session is running or being summarised, or
+  the attempt is being analysed. A `turn_based` session can be deleted while its thread is open: the thread goes on, but its
+  conversation is not stored again (later takes are still kept as attempts, each with its own `history_opt_in`). Shared mode stores nothing, so all three deletes answer `NOT_FOUND`.
 - `GET /api/tts/cached?voice_id=&text_id=` → pre-synthesized WAV for scenario opening lines / model expressions (`text_id` from scenario file; no free text).
 - `POST /api/tts` `{"voice_id","text","speed"}` → WAV (model sentence playback; text length ≤ 400; English only).
 
@@ -319,7 +327,7 @@ Input audio: 16 000 Hz mono, 20 ms frames (320 samples). Output audio: TTS sampl
 
 **Control events** (JSON text frames), every event has `type, event_id, session_id, epoch, event_seq` (+ `turn_id` / `response_id` where relevant).
 
-Client → server: `session.start`, `input.start`, `input.commit {turn_id, last_seq}`, `response.cancel {response_id}`, `session.pause`, `session.resume`,
+Client → server: `session.start`, `input.start`, `input.commit {turn_id, last_seq}`, `input.text {turn_id, text}`, `response.cancel {response_id}`, `session.pause`, `session.resume`,
 `session.end`, `playback.started {response_id, segment_id}`, `playback.completed {response_id, segment_id}`, `playback.stopped {response_id, segment_id, played_ms}`,
 `hint.request {level: 1|2|3}`, `settings.update {silence_ms?, auto_barge_in?, slow?}`, `mic.state {muted}`,
 `response.retry {}` (re-asks the LLM for the last user turn after `LLM_FAILED`, PRD §17; otherwise `INVALID_STATE`).
@@ -345,6 +353,12 @@ client shows a hint only while that line is still the newest one.
 frames when that id is new, otherwise it makes one. `input.start {turn_id}` opens a push-to-talk turn with that id (silence does
 not end it). `input.commit` finishes whatever speech is in progress, whichever id it carries (the client id is aliased to the
 server id); a repeated commit for the same id is a no-op that re-sends the same `asr.final`.
+
+**Typed turns.** `input.text {turn_id, text}` (1–400 characters after whitespace is collapsed) is a whole learner turn for someone who
+cannot use a microphone. It discards speech in progress and cancels a reply in progress (`response.cancelled` reason `input_text`; the
+lines already shown count as read, so they stay in the history). It comes back as `asr.final {typed: true}` followed by the normal reply. It has no speech metrics and skips the echo check; feedback about
+it has evidence type `user_confirmed_text`. A repeated `turn_id` re-sends the same `asr.final`. `INVALID_STATE` (with `turn_id`) while
+paused, in a character call, or while a spoken turn is still being transcribed: the client keeps the text and lets the learner resend.
 
 **State machine** (server): `READY → LISTENING → FINALIZING → RESPONDING → LISTENING`; barge-in `RESPONDING → INTERRUPTING → LISTENING`;
 common `PAUSED, RECOVERABLE_ERROR, CLOSED`. Input and output sub-states tracked separately; VAD runs during RESPONDING.

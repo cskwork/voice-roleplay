@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_STATE: '지금 상태에서는 할 수 없는 작업이에요.',
   WORKER_FAILED: '모델 처리 중 오류가 났어요. 다시 시도해 주세요.',
   FRAME_INVALID: '음성 데이터 전송에 문제가 있었어요.',
+  TEXT_TOO_EARLY: '앞에 한 말을 아직 받아쓰는 중이에요. 잠시 뒤에 다시 보내 주세요.',
   NETWORK: '로컬 서버에 연결할 수 없어요. 서비스가 실행 중인지 확인해 주세요.',
   MIC_DENIED: '마이크 권한이 거부되었어요. 브라우저 주소창의 권한 설정에서 마이크를 허용해 주세요.',
   MIC_NOT_FOUND: '사용할 수 있는 마이크가 없어요. 마이크를 연결해 주세요.',
@@ -48,4 +49,12 @@ export function toApiError(e: unknown): ApiError {
   }
   if (e instanceof TypeError) return new ApiError('NETWORK', messageFor('NETWORK'))
   return new ApiError('UNKNOWN', messageFor('UNKNOWN'))
+}
+
+/** What to tell the learner next to the button when one saved record or expression could not be deleted. */
+export function deleteFailure(e: unknown): string {
+  const { code, messageKo } = toApiError(e)
+  if (code === 'INVALID_STATE') return '지우지 못했어요. 아직 진행 중이거나 분석하고 있는 연습이에요. 연습을 끝내고 잠시 뒤에 다시 삭제해 주세요.'
+  if (code === 'NOT_FOUND') return '이미 지워진 항목이에요. 화면을 새로고침하면 목록에서 사라져요.'
+  return `지우지 못했어요. ${messageKo}`
 }

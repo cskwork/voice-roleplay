@@ -99,7 +99,8 @@ class Session:
 
     def user_turns(self) -> list[dict]:
         return [
-            {"turn_id": t["turn_id"], "text": t["text"], "transcript_revision": t.get("transcript_revision", 1)}
+            {"turn_id": t["turn_id"], "text": t["text"], "transcript_revision": t.get("transcript_revision", 1),
+             **({"evidence_type": "user_confirmed_text"} if t.get("typed") else {})}
             for t in self.turns
             if t["role"] == "user" and (t.get("text") or "").strip()
         ]
@@ -257,6 +258,17 @@ class SessionManager:
             except TimeoutError:
                 log.error("session_stop_timeout id=%s", s.session_id)
                 raise ApiError("LOCAL_BUSY") from None
+
+    def forget_history(self, session_id: str) -> None:
+        """Before a stored session is deleted: refuse while a conversation is still running or its summary is being
+        written, and stop later writes from bringing it back. A turn-based thread has no running state and stays open
+        until the learner restarts it, so it is never refused: it can go on, but it is not stored any more."""
+        session = self.sessions.get(session_id)
+        if session is None:
+            return
+        if session.mode == "realtime" and (session.end_task is None or not session.end_task.done()):
+            raise ApiError("INVALID_STATE")
+        session.history_opt_in = False
 
     def end_in_background(self, session: Session, reason: str = "ended") -> None:
         if session.end_task is None:

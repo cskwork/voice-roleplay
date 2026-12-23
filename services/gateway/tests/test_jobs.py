@@ -393,3 +393,88 @@ def test_drill_without_scenario_and_validation(gw):
     assert r.status_code == 404
     r = gw.call("POST", "/api/attempts", json={"exercise_type": "reading", "text_id": "cafe_order.read1"})
     assert r.status_code == 404  # scenario_id is still required for the other types
+
+
+def test_saved_expressions_list_and_remove(gw):
+    gw.call("PUT", "/api/settings", json={"history_opt_in": True})
+    first = gw.call("POST", "/api/review", json={"text_en": "How much is that?"}).json()
+    second = gw.call("POST", "/api/review", json={"text_en": "To go, please."}).json()
+    gw.call("POST", f"/api/review/{first['item_id']}/grade", json={"result": "good"})
+    items = gw.http.get("/api/review/items").json()["items"]
+    assert [i["item_id"] for i in items] == [second["item_id"], first["item_id"]]  # due first, not-due included
+    assert gw.call("DELETE", f"/api/review/{second['item_id']}").status_code == 200
+    assert [i["item_id"] for i in gw.http.get("/api/review/items").json()["items"]] == [first["item_id"]]
+    assert gw.call("DELETE", f"/api/review/{second['item_id']}").status_code == 404
+    assert gw.http.delete(f"/api/review/{first['item_id']}").status_code == 403  # Origin and CSRF still apply
+
+
+def test_delete_one_stored_attempt(gw):
+    keep, drop = new_attempt(gw, history_opt_in=True), new_attempt(gw, history_opt_in=True)
+    for attempt_id in (keep, drop):
+        gw.wait_job(upload_and_submit(gw, attempt_id).json()["job_id"])
+    assert gw.call("DELETE", f"/api/history/attempts/{drop}").status_code == 200
+    assert [a["attempt_id"] for a in gw.http.get("/api/history").json()["attempts"]] == [keep]
+    assert gw.svc.db.query("SELECT * FROM feedback WHERE owner_id = ?", (drop,)) == []
+    # Editing the transcript on the still-open result page must not store it again.
+    edited = gw.call("PATCH", f"/api/attempts/{drop}/transcript", json={"text": "Yesterday I went to a cafe"},
+                     headers={"Idempotency-Key": "edit-after-delete"})
+    assert edited.status_code in (200, 202), edited.text
+    gw.wait_job(edited.json()["job_id"])
+    assert [a["attempt_id"] for a in gw.http.get("/api/history").json()["attempts"]] == [keep]
+
+
+def test_delete_a_turn_based_conversation_that_is_still_open(gw):
+    """The web app leaves the thread open until the learner restarts it, so deleting its record must not wait for that."""
+    session = gw.call("POST", "/api/sessions", json={"mode": "turn_based", "scenario_id": "cafe_order",
+                                                     "history_opt_in": True}).json()
+    path = f"/api/history/sessions/{session['session_id']}"
+
+    def say_one_turn():
+        aid = new_attempt(gw, "roleplay_turn", session_id=session["session_id"], history_opt_in=True)
+        gw.wait_job(upload_and_submit(gw, aid).json()["job_id"])
+        return aid
+
+    first = say_one_turn()
+    assert len(gw.http.get("/api/history").json()["sessions"][0]["turns"]) == 2
+    assert gw.call("DELETE", path).status_code == 200
+    stored = gw.http.get("/api/history").json()
+    assert stored["sessions"] == [] and [a["attempt_id"] for a in stored["attempts"]] == [first]
+
+    # The thread goes on: new takes are kept as their own records, the deleted conversation is not written again.
+    second = say_one_turn()
+    assert gw.http.get(f"/api/attempts/{second}/result").json()["next_ai"]["status"] == "ok"
+    assert gw.call("POST", f"/api/sessions/{session['session_id']}/end").json()["summary"]["status"] == "ok"
+    stored = gw.http.get("/api/history").json()
+    assert stored["sessions"] == [] and {a["attempt_id"] for a in stored["attempts"]} == {first, second}
+    assert gw.svc.db.query("SELECT * FROM turns") == []
+    assert gw.svc.db.query("SELECT * FROM transcript_revisions WHERE owner_type = 'turn'") == []
+    assert gw.call("DELETE", path).status_code == 404
+
+
+def test_the_same_expression_is_saved_once(gw):
+    gw.call("PUT", "/api/settings", json={"history_opt_in": True})
+    for source_id in ("s_1", "s_2"):
+        gw.svc.db.add_review_item({"item_id": f"r_{source_id}", "text_en": "Could I get a latte?",
+                                   "source_type": "session", "source_id": source_id})
+    assert [i["item_id"] for i in gw.http.get("/api/review/items").json()["items"]] == ["r_s_1"]
+
+    # Saving it by hand answers with the stored item, so the returned id can be graded and deleted.
+    body = {"text_en": "To go, please.", "text_ko": "포장", "source_type": "attempt", "source_id": "a_1"}
+    first = gw.call("POST", "/api/review", json=body)
+    second = gw.call("POST", "/api/review", json={**body, "text_ko": "가져갈게요", "source_id": "a_2"})
+    assert (first.status_code, second.status_code) == (201, 201)
+    assert second.json() == first.json() == {"item_id": first.json()["item_id"], **body}
+    graded = gw.call("POST", f"/api/review/{second.json()['item_id']}/grade", json={"result": "good"})
+    assert (graded.status_code, graded.json()["box"]) == (200, 2)
+    assert gw.call("POST", "/api/review", json=body).json() == first.json()
+    assert [i["box"] for i in gw.http.get("/api/review/items").json()["items"] if i["text_en"] == body["text_en"]] == [2]
+    assert gw.call("DELETE", f"/api/review/{second.json()['item_id']}").status_code == 200
+
+
+def test_markdown_export_skips_replies_nobody_heard():
+    from vr_gateway.app import _markdown
+
+    session = {"scenario_id": "cafe_order", "created_at": 0, "summary": None,
+               "turns": [{"role": "assistant", "text": ""}, {"role": "user", "text": "A latte, please."}]}
+    out = _markdown({"sessions": [session], "attempts": []})
+    assert "**AI**" not in out and "- **나**: A latte, please." in out

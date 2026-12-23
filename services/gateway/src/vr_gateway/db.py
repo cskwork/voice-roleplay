@@ -151,8 +151,9 @@ class Database:
             )
             if t["role"] == "user" and t.get("text") is not None:
                 c.execute(
-                    "INSERT OR IGNORE INTO transcript_revisions VALUES ('turn', ?, ?, ?, 'asr', ?)",
-                    (t["turn_id"], t.get("transcript_revision") or 1, t["text"], time.time()),
+                    "INSERT OR IGNORE INTO transcript_revisions VALUES ('turn', ?, ?, ?, ?, ?)",
+                    (t["turn_id"], t.get("transcript_revision") or 1, t["text"], "user" if t.get("typed") else "asr",
+                     time.time()),
                 )
 
     # attempts
@@ -191,17 +192,23 @@ class Database:
             )
 
     # review (Leitner)
-    def add_review_item(self, item: dict, conn=None) -> None:
+    def add_review_item(self, item: dict, conn=None) -> dict:
+        """Saves an expression once and returns the stored item: the same sentence suggested again keeps its
+        item_id and its place in the review schedule."""
+        if conn is None:
+            with self.tx() as c:
+                return self.add_review_item(item, c)
         sql = (
             "INSERT OR IGNORE INTO review_items (item_id, text_en, text_ko, source_type, source_id, box, due_at, created_at)"
-            " VALUES (?,?,?,?,?,1,?,?)"
+            " SELECT ?,?,?,?,?,1,?,? WHERE NOT EXISTS (SELECT 1 FROM review_items WHERE text_en = ?)"
         )
         now = time.time()
-        args = (item["item_id"], item["text_en"], item.get("text_ko"), item.get("source_type"), item.get("source_id"), now, now)
-        if conn is not None:
-            conn.execute(sql, args)
-        else:
-            self._exec_tx(sql, args)
+        args = (item["item_id"], item["text_en"], item.get("text_ko"), item.get("source_type"), item.get("source_id"), now, now,
+                item["text_en"])
+        conn.execute(sql, args)
+        return dict(conn.execute(
+            "SELECT item_id, text_en, text_ko, source_type, source_id FROM review_items"
+            " WHERE text_en = ? OR item_id = ? ORDER BY created_at LIMIT 1", (item["text_en"], item["item_id"])).fetchone())
 
     def upsert_manifest(self, model_id: str, revision: str | None, runtime: str | None) -> None:
         self._exec_tx(
@@ -228,6 +235,19 @@ class Database:
                 "SELECT item_json FROM feedback WHERE owner_type = 'attempt' AND owner_id = ?"
                 " ORDER BY transcript_revision, created_at", (a["attempt_id"],))]
         return {"sessions": sessions, "attempts": attempts}
+
+    def delete_session(self, session_id: str) -> bool:
+        with self.tx() as c:
+            c.execute("DELETE FROM transcript_revisions WHERE owner_type = 'turn' AND owner_id IN"
+                      " (SELECT turn_id FROM turns WHERE session_id = ?)", (session_id,))
+            c.execute("DELETE FROM turns WHERE session_id = ?", (session_id,))
+            return c.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,)).rowcount > 0
+
+    def delete_attempt(self, attempt_id: str) -> bool:
+        with self.tx() as c:
+            for table in ("transcript_revisions", "feedback"):
+                c.execute(f"DELETE FROM {table} WHERE owner_type = 'attempt' AND owner_id = ?", (attempt_id,))
+            return c.execute("DELETE FROM attempts WHERE attempt_id = ?", (attempt_id,)).rowcount > 0
 
     def delete_history(self) -> None:
         with self.tx() as c:

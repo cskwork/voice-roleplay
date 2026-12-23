@@ -29,8 +29,8 @@ export function Summary() {
     return (
       <main className="page narrow">
         <Notice>보여 줄 세션 요약이 없어요. 저장하지 않은 요약은 15분 뒤 사라져요.</Notice>
-        <a className="btn btn-primary" href="#/home">
-          학습 홈으로
+        <a className="btn btn-primary" href="#/more">
+          다른 상황 고르기
         </a>
       </main>
     )
@@ -55,13 +55,13 @@ export function Summary() {
         <section className="card" aria-labelledby="said-h">
           <h2 id="said-h">내가 한 말</h2>
           <ol className="said">
-            {last.said.map((t, i) => (
+            {last.said.map((line, i) => (
               <li key={i} lang="en">
-                {t}
+                {line.text}
               </li>
             ))}
           </ol>
-          <p className="muted small">음성 인식이 받아쓴 문장이에요.</p>
+          <p className="muted small">{last.said.every((line) => line.typed) ? '내가 글로 쓴 문장이에요.' : last.said.some((line) => line.typed) ? '음성 인식이 받아쓴 문장과 내가 글로 쓴 문장이에요.' : '음성 인식이 받아쓴 문장이에요.'}</p>
         </section>
       )}
 
@@ -130,8 +130,8 @@ export function Summary() {
         <a className="btn" href={`#/practice/${encodeURIComponent(sc.scenario_id)}/${encodeURIComponent(last.opts)}`}>
           녹음형으로 연습하기
         </a>
-        <a className="btn btn-ghost" href="#/home">
-          학습 홈
+        <a className="btn btn-ghost" href="#/more">
+          다른 상황 고르기
         </a>
       </div>
     </main>

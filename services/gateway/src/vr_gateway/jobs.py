@@ -185,6 +185,17 @@ class JobManager:
             raise ApiError("NOT_FOUND")
         return attempt
 
+    def forget_history(self, attempt_id: str) -> None:
+        """Before a stored attempt is deleted: refuse while it is being analysed, and stop a later re-analysis from
+        bringing it back."""
+        attempt = self.attempts.get(attempt_id)
+        job = self.jobs.get(attempt.last_job_id) if attempt and attempt.last_job_id else None
+        if job is None:
+            return
+        if job.state not in TERMINAL:
+            raise ApiError("INVALID_STATE")
+        attempt.history_opt_in = False
+
     async def set_audio(self, attempt: Attempt, audio: DecodedAudio) -> dict:
         if attempt.last_job_id is not None:
             raise ApiError("INVALID_STATE")  # a submitted take is final; record a new attempt instead

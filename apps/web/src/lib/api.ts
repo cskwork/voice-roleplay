@@ -1,5 +1,7 @@
 import { withPrefix } from './base'
 import { ApiError, messageFor } from './errors'
+import { historyEntries, type HistoryEntry } from './history'
+import { listOf, obj } from './json'
 import type {
   AttemptResult,
   CallInfo,
@@ -9,7 +11,6 @@ import type {
   Feedback,
   GoalState,
   Health,
-  HistoryEntry,
   Job,
   PronunciationGuide,
   PronunciationStatusTop,
@@ -93,15 +94,6 @@ async function json<T>(method: string, path: string, body?: unknown, headers?: R
   return (await res.json()) as T
 }
 
-function listOf<T>(body: unknown, key: string): T[] {
-  if (Array.isArray(body)) return body as T[]
-  const v = (body as Record<string, unknown> | null)?.[key]
-  return Array.isArray(v) ? (v as T[]) : []
-}
-
-type Obj = Record<string, unknown>
-const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {})
-
 export const api = {
   health: async () => normalizeHealth(await json<unknown>('GET', '/api/health')),
   scenarios: async () => listOf<Scenario>(await json<unknown>('GET', '/api/scenarios'), 'scenarios'),
@@ -162,10 +154,14 @@ export const api = {
   result: (id: string) => json<AttemptResult>('GET', `/api/attempts/${encodeURIComponent(id)}/result`),
   editTranscript: (id: string, text: string) => json<Job>('PATCH', `/api/attempts/${encodeURIComponent(id)}/transcript`, { text }),
 
-  history: async () => flattenHistory(await json<unknown>('GET', '/api/history')),
+  history: async () => historyEntries(await json<unknown>('GET', '/api/history')),
+  deleteHistoryEntry: (e: Pick<HistoryEntry, 'kind' | 'id'>) => json<unknown>('DELETE', `/api/history/${e.kind}s/${encodeURIComponent(e.id)}`),
+  exportHistory: async (format: 'markdown' | 'json') => (await request('POST', '/api/history/export', { format })).blob(),
   deleteHistory: () => json<unknown>('DELETE', '/api/history'),
-  reviewDue: async () => listOf<ReviewItem>(await json<unknown>('GET', '/api/review/due'), 'items'),
-  gradeReview: (id: string, result: 'again' | 'good') => json<unknown>('POST', `/api/review/${encodeURIComponent(id)}/grade`, { result }),
+  /** Every saved expression, the next one due first. */
+  reviewItems: async () => listOf<ReviewItem>(await json<unknown>('GET', '/api/review/items'), 'items'),
+  deleteReview: (id: string) => json<unknown>('DELETE', `/api/review/${encodeURIComponent(id)}`),
+  gradeReview: (id: string, result: 'again' | 'good') => json<Pick<ReviewItem, 'box' | 'due_at'>>('POST', `/api/review/${encodeURIComponent(id)}/grade`, { result }),
   /** Saves an expression for spaced review; the gateway accepts it only with history opt-in. */
   addReview: (body: { text_en: string; text_ko?: string; source_type: 'attempt'; source_id: string }) => json<unknown>('POST', '/api/review', body),
   pronunciationGuide: () => json<PronunciationGuide>('GET', '/api/pronunciation/guide'),
@@ -226,35 +222,6 @@ export function normalizeSummary(raw: unknown): SessionSummary {
     status: typeof s.status === 'string' ? s.status : 'ok',
     reason: typeof s.reason === 'string' ? s.reason : null,
   }
-}
-
-function flattenHistory(raw: unknown): HistoryEntry[] {
-  const b = obj(raw)
-  const out: HistoryEntry[] = []
-  for (const s of listOf<Obj>(b, 'sessions')) {
-    const turns = listOf<Obj>(s, 'turns').filter((t) => t.role === 'user')
-    out.push({
-      kind: 'session',
-      id: String(s.session_id),
-      scenario_id: s.scenario_id as string | undefined,
-      created_at: Number(s.created_at),
-      text: turns.map((t) => String(t.text ?? '')).join(' / '),
-      feedback_count: listOf<unknown>(obj(s.summary), 'items').length,
-    })
-  }
-  for (const a of listOf<Obj>(b, 'attempts')) {
-    const revs = listOf<Obj>(a, 'revisions')
-    out.push({
-      kind: 'attempt',
-      id: String(a.attempt_id),
-      scenario_id: a.scenario_id as string | undefined,
-      exercise_type: a.exercise_type as string | undefined,
-      created_at: Number(a.created_at),
-      text: String(revs.at(-1)?.text ?? ''),
-      feedback_count: listOf<unknown>(a, 'feedback').length,
-    })
-  }
-  return out.sort((x, y) => y.created_at - x.created_at)
 }
 
 export function newId(): string {

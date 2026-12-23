@@ -2332,32 +2332,286 @@ input[type='range'] {
   }
 }
 
-/* --- review / settings ------------------------------------------------------ */
+/* --- review ---------------------------------------------------------------- */
+.review-page {
+  gap: 32px;
+}
+.review-page h2:focus {
+  outline: none;
+}
+.review-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(250px, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+/* No side list (nothing saved yet): the sheet takes the width. */
+.review-top > :only-child {
+  grid-column: 1 / -1;
+}
+.review-deck {
+  background: var(--sheet);
+  border-radius: 24px;
+  box-shadow: 0 6px 28px rgb(32 41 54 / 6%);
+  padding: clamp(20px, 3vw, 32px);
+  display: grid;
+  gap: 16px;
+}
+.review-deck-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.review-deck-head > * {
+  margin: 0;
+}
+.review-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.review-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pen);
+  transform-origin: left;
+  transition: transform 420ms var(--ease-out);
+}
+.recall {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+.recall-line {
+  margin: 8px 0 0;
+  padding: clamp(24px, 4vw, 40px) clamp(16px, 3vw, 28px);
+  width: 100%;
+  border-radius: 24px 24px 24px 7px;
+  background: var(--pen-wash);
+  color: var(--pen-hover);
+  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+.recall-line.is-masked {
+  background: #fff8e5;
+  color: #5d471d;
+  letter-spacing: 0.06em;
+  word-spacing: 0.3em;
+}
+.recall-line:focus {
+  outline: none;
+}
+.recall-note {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 46ch;
+}
+.recall .drill {
+  width: 100%;
+  text-align: left;
+}
+.recall .model-audio {
+  justify-content: center;
+}
+.recall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.recall-actions > p {
+  flex: 0 0 100%;
+  margin: 0;
+}
+.review-rest {
+  justify-items: start;
+}
+.review-rest > * {
+  margin: 0;
+}
+.review-rest-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 20px 20px 9px 20px;
+  background: #fff0c8;
+  color: #74500a;
+}
+.saved ul,
+.script,
+.history-feedback ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.saved li {
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.saved li > p {
+  margin: 0 0 4px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+/* The English is hidden until recalled, never blurred: blurred text can still be read. */
+.saved li > p.is-masked {
+  color: var(--ink-3);
+  font-weight: 550;
+  letter-spacing: 0.04em;
+}
+.saved-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+}
+.saved-meta .btn-delete {
+  margin-left: auto;
+}
+.btn-delete {
+  font-size: var(--fs-small);
+  font-weight: 550;
+}
+.box-steps {
+  display: inline-flex;
+  gap: 3px;
+}
+.box-steps i {
+  width: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule-strong);
+}
+.box-steps i.on {
+  background: var(--pen);
+}
+.delete-error {
+  flex: 1 0 100%;
+  margin: 0 0 8px;
+}
+.saved li > p.saved-note {
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+.confirm-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.saved-meta .confirm-delete {
+  margin-left: auto;
+}
+.review-history {
+  display: grid;
+  gap: 14px;
+}
 .history {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  gap: 0;
   background: var(--sheet);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--lift);
+  border-radius: 20px;
+  box-shadow: 0 6px 28px rgb(32 41 54 / 6%);
   overflow: hidden;
 }
-.history .card.history-row {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  gap: 4px;
-  padding: 14px 18px;
-}
-.history .card.history-row + .card.history-row {
+.history > li + li {
   border-top: 1px solid var(--rule);
 }
-.history-row p {
+.history-item > summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 14px 22px;
+  cursor: pointer;
+  list-style: none;
+}
+.history-item > summary::-webkit-details-marker {
+  display: none;
+}
+.history-item > summary:hover {
+  background: var(--pen-wash);
+}
+.history-item > summary:focus-visible {
+  outline-offset: -3px;
+}
+.history-item > summary > svg {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 200ms var(--ease-out);
+}
+.history-item[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.history-name {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+  min-width: 0;
+}
+.history-body {
+  display: grid;
+  gap: 22px;
+  padding: 6px 22px 22px;
+}
+.script {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+}
+.script li {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 12px;
+}
+.script p {
   margin: 0;
 }
+.script-who {
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+  line-height: 1.8;
+}
+.script .me p,
+.script .me .script-who {
+  color: var(--pen-hover);
+  font-weight: 600;
+}
+.history-feedback {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+.history-feedback ul {
+  display: grid;
+  gap: 16px;
+}
+.history-feedback p {
+  margin: 0;
+}
+.history-suggestion {
+  font-weight: 650;
+}
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+/* --- settings --------------------------------------------------------------- */
 .diag {
   width: 100%;
   border-collapse: collapse;
@@ -3083,3 +3337,89 @@ input[type='range'] {
   .home-preferences > summary { align-items: start; gap: 10px; }
   .home-preferences-label { white-space: nowrap; }
 }
+
+/* Typed turns: the box takes the mic's place on the dock. */
+.text-turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 10px;
+}
+.text-turn input {
+  min-width: 0;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid var(--floor-line);
+  border-radius: 14px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+}
+.text-turn input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.text-turn input[readonly] {
+  color: var(--ink-2);
+}
+.text-turn .btn {
+  min-height: 52px;
+  border-radius: 14px;
+}
+.text-turn-help {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.control-dock.is-text .dock-primary {
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+}
+@media (max-width: 860px) {
+  .review-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+@media (max-width: 560px) {
+  .control-dock:not(.is-text) .dock-tools {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .control-dock.is-text .dock-primary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .control-dock.is-text .dock-turn {
+    grid-column: auto;
+  }
+  .control-dock.is-text .dock-primary .btn {
+    width: 100%;
+    padding-inline: 8px;
+  }
+  .text-turn-help {
+    font-size: var(--fs-xs);
+  }
+  .recall-actions .btn {
+    flex: 1 1 45%;
+    padding-inline: 12px;
+  }
+  .history-item > summary {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    gap: 2px 12px;
+  }
+  .history-item > summary .history-name {
+    flex: 1 1 calc(100% - 34px);
+  }
+  .history-item > summary time {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .history-body {
+    padding: 4px 16px 18px;
+  }
+  .script li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+/* The learner's line is a filled shape, so its text needs room inside it. */
+.shell-learning .bubble.user { padding: 14px 18px; }

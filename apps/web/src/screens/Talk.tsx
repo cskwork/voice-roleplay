@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ModelAudio } from '../components/ModelAudio'
 import { Icon, type IconName } from '../components/Icon'
+import { TextTurn } from '../components/TextTurn'
 import { ActionButton, Badge, LevelMeter, Notice } from '../components/ui'
 import { api } from '../lib/api'
 import type { Caption } from '../lib/captions'
 import { toApiError } from '../lib/errors'
 import { ENDED_NOTICE, guardSessionEnd, type LeaveGuard } from '../lib/sessionEnd'
 import type { Difficulty, Scenario } from '../lib/types'
-import { RealtimeSession, type HintView, type ServerState, type Snapshot } from '../session/realtimeSession'
+import { RealtimeSession, type HintView, type InputMode, type ServerState, type Snapshot } from '../session/realtimeSession'
 import { navigate, useApp, useVoiceId } from '../state'
 import { DIFFICULTY_LABEL } from './Home'
 
@@ -26,7 +27,8 @@ const STATE_TEXT: Record<ServerState, [string, IconName, string]> = {
 const HINT_STEP = ['한국어 뜻', '핵심 단어', '예시 문장'] as const
 
 function StateChip({ s }: { s: Snapshot }) {
-  const [text, icon, tone] = STATE_TEXT[s.state] ?? STATE_TEXT.READY
+  // Nobody is listening while the learner types: the chip says whose turn it is instead.
+  const [text, icon, tone] = s.inputMode === 'text' && s.state === 'LISTENING' ? (['내 차례예요', 'keyboard', 'listen'] as const) : (STATE_TEXT[s.state] ?? STATE_TEXT.READY)
   return (
     <span className={`state-chip tone-${tone}`} role="status" aria-live="polite">
       <Icon name={icon} size={16} /> {text}
@@ -137,6 +139,7 @@ function CaptionList({ captions, aiRole, meRole }: { captions: Caption[]; aiRole
                   <span>
                     나<span className="who-role"> · {meRole}</span>
                     {!c.final && <span className="who-note"> · 인식 중</span>}
+                    {c.typed && <span className="who-note"> · 글로 씀</span>}
                   </span>
                 </span>
                 <p lang="en">{c.text || '…'}</p>
@@ -305,14 +308,14 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
     }
   }, [session])
 
-  const begin = async () => {
+  const begin = async (inputMode: InputMode) => {
     if (!sc) return
     setStarting(true)
     setStartError(null)
     let s: RealtimeSession | null = null
     try {
       const { session_id } = await api.createSession({ mode: 'realtime', scenario_id: sc.scenario_id, difficulty, history_opt_in: historyOptIn, feedback_policy: 'session_end' })
-      s = new RealtimeSession(session_id, { autoBargeIn: app.settings.auto_barge_in })
+      s = new RealtimeSession(session_id, { autoBargeIn: app.settings.auto_barge_in, inputMode })
       await s.start(app.micDeviceId || undefined, app.settings.silence_ms)
       if (!alive.current) throw new Error('left the screen while connecting')
       setSession(s)
@@ -338,7 +341,7 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
     } catch (e) {
       error = toApiError(e).messageKo
     }
-    const said = session.snapshot.captions.flatMap((c) => (c.kind === 'user' && c.final && c.text.trim() ? [c.text.trim()] : []))
+    const said = session.snapshot.captions.flatMap((c) => (c.kind === 'user' && c.final && c.text.trim() ? [{ text: c.text.trim(), typed: c.typed === true }] : []))
     app.setLastSession({ sessionId: session.sessionId, scenarioId: sc.scenario_id, opts: `${difficulty}:${historyOptIn ? 1 : 0}`, said, summary, error, historyOptIn, endedAt: Date.now() })
     navigate('summary')
   }
@@ -347,7 +350,7 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
     return (
       <main className="page">
         <Notice tone="warn">시나리오를 찾을 수 없어요.</Notice>
-        <a className="btn" href="#/home">홈으로</a>
+        <a className="btn" href="#/more">다른 상황 고르기</a>
       </main>
     )
   }
@@ -378,12 +381,15 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
           <ActionButton
             className="btn btn-primary btn-lg"
             icon="mic"
-            onClick={() => void begin()}
+            onClick={() => void begin('voice')}
             disabledReason={starting ? '연결하는 중…' : rt && !rt.available ? rt.reason_ko ?? '실시간 회화를 지금 사용할 수 없어요' : !app.health ? '모델 상태를 확인하는 중이에요' : null}
           >
             자유 대화 시작하기
           </ActionButton>
-          <a className="btn btn-ghost" href="#/home">
+          <button type="button" className="btn btn-lg" onClick={() => void begin('text')} disabled={starting || !rt?.available}>
+            <Icon name="keyboard" /> 마이크 없이 글로 시작하기
+          </button>
+          <a className="btn btn-ghost" href="#/more">
             돌아가기
           </a>
         </div>
@@ -524,6 +530,17 @@ export function LiveTalk({
   const shownHint = s.hint && hintLevel > 0 && (!s.hint.response_id || !lastAi || s.hint.response_id === lastAi) ? s.hint : null
 
   const closed = s.state === 'CLOSED'
+  const byText = s.inputMode === 'text'
+  // The draft goes only once the gateway has taken it, so a refused or lost line never has to be typed again.
+  const [draft, setDraft] = useState('')
+  const wasSending = useRef(false)
+  const sendingText = s.sendingText !== null
+  const refused = s.error?.code === 'TEXT_TOO_EARLY'
+  useEffect(() => {
+    if (wasSending.current && !sendingText && !refused) setDraft('')
+    wasSending.current = sendingText
+  }, [sendingText, refused])
+  const toggleMic = () => (session.snapshot.inputMode === 'text' ? void session.setInputMode('voice') : session.setMuted(!session.snapshot.muted))
   const canStop = s.aiSpeaking || s.responseActive
   const stopReason = !canStop ? 'AI가 말하고 있을 때 쓸 수 있어요' : null
 
@@ -531,13 +548,18 @@ export function LiveTalk({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey || closed) return
+      const typing = t.closest('input, textarea, select') !== null
+      if ((typing && e.key !== 'Escape') || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || closed) return
       const k = e.key.toLowerCase()
       if (k === 'escape') session.interrupt()
-      else if (k === 'm') session.setMuted(!session.snapshot.muted)
+      else if (k === 'm') toggleMic()
+      else if (k === 't') {
+        e.preventDefault() // the key that opens the box must not be typed into it
+        void session.setInputMode(session.snapshot.inputMode === 'text' ? 'voice' : 'text')
+      }
       else if (k === 'h') nextHint()
       else if (k === 'r') session.replayLast()
-      else if (k === ' ' && t === document.body) {
+      else if (k === ' ' && t === document.body && session.snapshot.inputMode === 'voice') {
         e.preventDefault()
         if (session.snapshot.pushToTalk) {
           if (!e.repeat) session.pushToTalk(true)
@@ -638,17 +660,34 @@ export function LiveTalk({
             />
           )}
 
-          <div className="control-dock" role="group" aria-label="대화 조작">
+          <div className={`control-dock ${byText ? 'is-text' : ''}`} role="group" aria-label="대화 조작">
+            {byText && (
+              <TextTurn
+                text={draft}
+                onText={setDraft}
+                sending={sendingText && !closed}
+                disabledReason={closed ? '대화가 끝나서 보낼 수 없어요.' : s.paused ? '일시정지 중이에요. 다시 시작하면 보낼 수 있어요.' : s.state === 'FINALIZING' ? '앞에 한 말을 받아쓰는 중이에요.' : null}
+                onSend={(text) => session.sendText(text)}
+              />
+            )}
             <div className="dock-primary">
-              <MicStatus s={s} onToggleMute={() => session.setMuted(!s.muted)} onPtt={(p) => session.pushToTalk(p)} />
-              <div className="dock-level">
-                <span className="dock-level-label" aria-hidden="true">
-                  내 목소리
-                </span>
-                <LevelMeter getLevel={getLevel} label="내 목소리 크기" />
-              </div>
+              {byText ? (
+                <ActionButton quietReason className="btn" icon="mic" onClick={() => void session.setInputMode('voice')} disabledReason={closed ? '종료됨' : null} aria-keyshortcuts="T">
+                  마이크로 말하기
+                </ActionButton>
+              ) : (
+                <>
+                  <MicStatus s={s} onToggleMute={() => session.setMuted(!s.muted)} onPtt={(p) => session.pushToTalk(p)} />
+                  <div className="dock-level">
+                    <span className="dock-level-label" aria-hidden="true">
+                      내 목소리
+                    </span>
+                    <LevelMeter getLevel={getLevel} label="내 목소리 크기" />
+                  </div>
+                </>
+              )}
               <div className="dock-turn">
-                {!s.pushToTalk && (
+                {!s.pushToTalk && !byText && (
                   <ActionButton quietReason className="btn btn-soft" icon="send" onClick={() => session.commit()} disabledReason={closed ? '종료됨' : s.canCommit ? null : '말을 시작하면 누를 수 있어요'} aria-keyshortcuts="Space">
                     말하기 완료
                   </ActionButton>
@@ -659,6 +698,11 @@ export function LiveTalk({
               </div>
             </div>
             <div className="dock-tools">
+              {!byText && (
+                <ActionButton quietReason className="btn btn-tool" icon="keyboard" onClick={() => void session.setInputMode('text')} disabledReason={closed ? '종료됨' : null} aria-keyshortcuts="T">
+                  글로 쓰기
+                </ActionButton>
+              )}
               <ActionButton quietReason className="btn btn-tool" icon="hint" onClick={nextHint} disabledReason={closed ? '종료됨' : hintLevel >= 3 ? '힌트를 모두 봤어요' : null} aria-keyshortcuts="H">
                 힌트 {Math.min(3, hintLevel + 1)}/3<span className="hint-step"> · {HINT_STEP[Math.min(2, hintLevel)]}</span>
               </ActionButton>
@@ -674,12 +718,20 @@ export function LiveTalk({
             </div>
             <p className="shortcuts muted small">
               <span className="sr-only">단축키: </span>
-              <kbd>Space</kbd> {s.pushToTalk ? '누르고 말하기' : '말하기 완료'} · <kbd>Esc</kbd> 멈추기 · <kbd>M</kbd> 음소거 · <kbd>H</kbd> 힌트 · <kbd>R</kbd> 다시 듣기
+              {byText ? (
+                <>
+                  <kbd>Enter</kbd> 보내기 · <kbd>Esc</kbd> 멈추기
+                </>
+              ) : (
+                <>
+                  <kbd>Space</kbd> {s.pushToTalk ? '누르고 말하기' : '말하기 완료'} · <kbd>Esc</kbd> 멈추기 · <kbd>M</kbd> 음소거 · <kbd>T</kbd> 글로 쓰기 · <kbd>H</kbd> 힌트 · <kbd>R</kbd> 다시 듣기
+                </>
+              )}
             </p>
-            {(s.slow || s.pushToTalk) && (
+            {(s.slow || (s.pushToTalk && !byText)) && (
               <p className="dock-foot small muted">
                 {s.slow && '더 천천히는 다음 문장부터 적용돼요. '}
-                {s.pushToTalk && (
+                {s.pushToTalk && !byText && (
                   <button type="button" className="link" onClick={() => session.setPushToTalkMode(false)}>
                     자동 대화로 돌아가기
                   </button>

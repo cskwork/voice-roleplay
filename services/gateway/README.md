@@ -51,8 +51,8 @@ allowed `Origin`. Every `/api` route except `/api/health` needs the cookie. Erro
 | `PATCH /api/attempts/{id}/transcript` | `{text}` → new revision, text-only re-analysis job (202) |
 | `GET /api/attempts/{id}/model-audio/{audio_id}` | WAV (memory only) |
 | `GET /api/pronunciation/guide` | `content/pronunciation/guide.json` (PA-8 guide content, static) |
-| `GET/DELETE /api/history`, `POST /api/history/export` | opt-in data only; export `{format: json\|markdown}` as an attachment |
-| `GET /api/review/due`, `POST /api/review/{item_id}/grade`, `POST /api/review` | Leitner boxes 1–5 (0/1/3/7/14 days); `POST /api/review` saves an expression, only with `history_opt_in` |
+| `GET/DELETE /api/history`, `DELETE /api/history/{sessions\|attempts}/{id}`, `POST /api/history/export` | opt-in data only; export `{format: json\|markdown}` as an attachment |
+| `GET /api/review/due`, `GET /api/review/items`, `POST /api/review/{item_id}/grade`, `POST /api/review`, `DELETE /api/review/{item_id}` | Leitner boxes 1–5 (0/1/3/7/14 days); `POST /api/review` saves an expression, only with `history_opt_in` |
 | `GET /api/tts/cached?voice_id=&text_id=&slow=` | pre-synthesized reviewed texts (`var/cache/tts/`) |
 | `POST /api/tts` | `{voice_id, text ≤400 English, speed 0.5–1.5}` → WAV |
 

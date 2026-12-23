@@ -568,6 +568,24 @@ def create_app(config: Config, *, services: Services | None = None, supervisor=N
             svc.db.delete_history()
         return {"deleted": True}
 
+    @app.delete("/api/history/sessions/{session_id}")
+    async def delete_history_session(session_id: str):
+        if not config.history_enabled:
+            raise ApiError("NOT_FOUND")
+        svc.sessions.forget_history(session_id)
+        if not svc.db.delete_session(session_id):
+            raise ApiError("NOT_FOUND")
+        return {"deleted": True}
+
+    @app.delete("/api/history/attempts/{attempt_id}")
+    async def delete_history_attempt(attempt_id: str):
+        if not config.history_enabled:
+            raise ApiError("NOT_FOUND")
+        svc.jobs.forget_history(attempt_id)
+        if not svc.db.delete_attempt(attempt_id):
+            raise ApiError("NOT_FOUND")
+        return {"deleted": True}
+
     @app.post("/api/history/export")
     async def export_history(request: Request):
         body = await read_model(request, ExportIn, svc, allow_empty=True)
@@ -584,14 +602,22 @@ def create_app(config: Config, *, services: Services | None = None, supervisor=N
     async def review_due():
         return {"items": reviewmod.due_items(svc.db) if config.history_enabled else []}
 
+    @app.get("/api/review/items")
+    async def review_items():
+        return {"items": reviewmod.all_items(svc.db) if config.history_enabled else []}
+
+    @app.delete("/api/review/{item_id}")
+    async def review_remove(item_id: str):
+        reviewmod.remove(svc.db, item_id)
+        return {"deleted": True}
+
     @app.post("/api/review", status_code=201)
     async def review_add(request: Request):
         body = await read_model(request, ReviewIn, svc)
         if not svc.settings(svc.owner_of(request.scope["headers"])).get("history_opt_in"):
             raise ApiError("INVALID_STATE", message_ko="기록 저장에 동의한 경우에만 복습 표현을 저장할 수 있습니다.")
         item = {"item_id": "r_" + uuid.uuid4().hex[:16], **body.model_dump()}
-        svc.db.add_review_item(item)
-        return item
+        return svc.db.add_review_item(item)
 
     @app.post("/api/review/{item_id}/grade")
     async def review_grade(item_id: str, request: Request):
@@ -665,7 +691,8 @@ def _markdown(data: dict) -> str:
         lines += [f"## 회화 {s['scenario_id']} ({time.strftime('%Y-%m-%d %H:%M', time.localtime(s['created_at']))})", ""]
         for t in s["turns"]:
             who = "나" if t["role"] == "user" else "AI"
-            lines.append(f"- **{who}**: {t.get('text') or ''}")
+            if t.get("text"):  # a reply cut off before anything was heard has no text
+                lines.append(f"- **{who}**: {t['text']}")
         for item in (s.get("summary") or {}).get("items", []):
             lines.append(f"  - 제안: {item.get('evidence_quote')} → {item.get('suggestion')} ({item.get('explanation_ko')})")
         lines.append("")
