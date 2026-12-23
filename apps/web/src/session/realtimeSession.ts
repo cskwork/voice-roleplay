@@ -2,7 +2,7 @@ import { MicCapture, Player, type PlaybackEvent } from '../audio/engine'
 import { BACKLOG_WARN_MS } from '../lib/backlog'
 import { captionsReducer, type Caption, type CaptionAction } from '../lib/captions'
 import type { OutputAudioHeader } from '../lib/envelope'
-import { messageFor } from '../lib/errors'
+import { messageFor, toApiError } from '../lib/errors'
 import { endedBy, type EndedBy } from '../lib/sessionEnd'
 import { LevelVad } from '../lib/levelVad'
 import { PlaybackController } from '../lib/playbackQueue'
@@ -21,6 +21,9 @@ export type ServerState =
   | 'RECOVERABLE_ERROR'
   | 'CLOSED'
 
+/** How the learner takes turns: by voice, or by typing (mic closed or muted). */
+export type InputMode = 'voice' | 'text'
+
 export interface HintView {
   level: 1 | 2 | 3
   text_ko?: string
@@ -37,6 +40,9 @@ export interface Snapshot {
   captions: Caption[]
   goals: GoalState[]
   hint: HintView | null
+  inputMode: InputMode
+  /** The typed line on its way to the gateway; null once it shows up in the conversation. */
+  sendingText: string | null
   muted: boolean
   paused: boolean
   aiSpeaking: boolean
@@ -56,6 +62,9 @@ export interface Snapshot {
   /** The gateway ended this conversation: from another tab or screen (`ended`) or because something new started. */
   endedBy: EndedBy | null
 }
+
+/** The gateway accepts at most this many characters per typed turn. */
+export const MAX_TYPED_CHARS = 400
 
 const REPLAY_KEY = 'local:replay'
 
@@ -88,17 +97,23 @@ export class RealtimeSession {
   private lastReplay: ReplayBuffer | null = null
   // Id of the newest hint.request; the gateway echoes it so an older, slower reply can be recognised.
   private hintSeq = 0
+  private deviceId: string | undefined
+  private typedTurn: string | null = null
+  private stopped = false
+  private micOpening: Promise<void> | null = null
 
   constructor(
     readonly sessionId: string,
-    opts: { autoBargeIn: boolean },
+    opts: { autoBargeIn: boolean; inputMode?: InputMode },
   ) {
     this.snap = {
       state: 'CONNECTING',
       captions: [],
       goals: [],
       hint: null,
-      muted: false,
+      inputMode: opts.inputMode ?? 'voice',
+      sendingText: null,
+      muted: opts.inputMode === 'text',
       paused: false,
       aiSpeaking: false,
       responseActive: false,
@@ -148,15 +163,34 @@ export class RealtimeSession {
     this.player = await Player.create()
     this.player.onEvent = (e) => this.onPlayback(e)
     this.playback = new PlaybackController(this.player, this.player.rate)
-    this.mic = await MicCapture.open(deviceId, (pcm, level) => this.onMicFrame(pcm, level))
+    this.deviceId = deviceId
+    if (this.snap.inputMode === 'voice') await this.openMic()
     await this.socket.connect()
     this.socket.send('session.start', {})
+    if (this.snap.muted) this.socket.send('mic.state', { muted: true })
     this.socket.send('settings.update', { ...(silenceMs ? { silence_ms: silenceMs } : {}), auto_barge_in: this.snap.autoBargeIn })
     this.set({ state: 'READY' })
   }
 
+  private openMic(): Promise<void> {
+    this.micOpening ??= this.captureMic().finally(() => {
+      this.micOpening = null
+    })
+    return this.micOpening
+  }
+
+  private async captureMic(): Promise<void> {
+    const mic = await MicCapture.open(this.deviceId, (pcm, level) => this.onMicFrame(pcm, level))
+    if (this.stopped) {
+      mic.close() // the conversation ended while the permission prompt was open
+      return
+    }
+    this.mic = mic
+  }
+
   /** Stops audio in both directions and releases the mic. Safe to call twice. */
   shutdown(): void {
+    this.stopped = true
     this.playback?.stopNow(this.activeResponse)
     this.mic?.close()
     this.mic = null
@@ -188,6 +222,42 @@ export class RealtimeSession {
     this.mic?.setMuted(muted)
     this.socket.send('mic.state', { muted })
     this.set({ muted })
+  }
+
+  /**
+   * Switches between talking and typing. Typing mutes the mic, so key clicks and half sentences never become a turn.
+   * Going back to voice opens the mic if the conversation started without one; when that fails, typing stays on.
+   */
+  async setInputMode(mode: InputMode): Promise<void> {
+    if (mode === this.snap.inputMode || this.snap.state === 'CLOSED') return
+    if (mode === 'voice' && !this.mic) {
+      try {
+        await this.openMic()
+      } catch (e) {
+        this.set({ error: { message: toApiError(e).messageKo, recoverable: true } })
+        return
+      }
+      if (!this.mic) return
+    }
+    if (this.snap.pttPressed) this.pushToTalk(false)
+    this.set({ inputMode: mode, error: null, canCommit: false })
+    this.setMuted(mode === 'text')
+    if (this.snap.paused) this.mic?.setMuted(true)
+  }
+
+  /** Sends a typed turn. It takes the floor, so the AI stops first. False when it cannot be sent now. */
+  sendText(raw: string): boolean {
+    const text = raw.replace(/\s+/g, ' ').trim()
+    if (!text || text.length > MAX_TYPED_CHARS || !this.socket.open || this.snap.paused || this.snap.sendingText) return false
+    // Only the sound stops here: the gateway cancels the reply when it takes the turn, and keeps what was on screen.
+    // The captions say so at once, before the player reports that it was cut off.
+    const onScreen = this.snap.captions.findLast((c) => c.kind === 'ai')
+    if (onScreen) this.caption({ type: 'response.cancelled', response_id: onScreen.response_id, read: true })
+    this.playback?.stopNow(this.activeResponse)
+    this.typedTurn = crypto.randomUUID()
+    this.socket.send('input.text', { turn_id: this.typedTurn, text })
+    this.set({ sendingText: text, error: null, aiSpeaking: false })
+    return true
   }
 
   setPaused(paused: boolean): void {
@@ -316,6 +386,8 @@ export class RealtimeSession {
         break
       case 'speech.ended':
         this.socket.endTurn(str('turn_id'))
+        // Muted, paused, switched to typing or too short: no transcript will follow.
+        if (e.discarded === true) this.caption({ type: 'turn.dropped', turn_id: str('turn_id') })
         this.set({ canCommit: false, warning: null })
         break
       case 'asr.partial':
@@ -327,7 +399,9 @@ export class RealtimeSession {
           turn_id: str('turn_id'),
           text: str('text'),
           revision: typeof e.transcript_revision === 'number' ? e.transcript_revision : undefined,
+          typed: e.typed === true,
         })
+        if (str('turn_id') === this.typedTurn) this.set({ sendingText: null })
         break
       case 'response.started':
         this.activeResponse = str('response_id')
@@ -350,7 +424,7 @@ export class RealtimeSession {
       case 'response.cancelled': {
         const id = str('response_id')
         this.playback?.cancel(id)
-        this.caption({ type: 'response.cancelled', response_id: id })
+        this.caption({ type: 'response.cancelled', response_id: id, read: e.reason === 'input_text' })
         if (this.activeResponse === id) this.activeResponse = null
         this.set({ responseActive: this.activeResponse !== null })
         break
@@ -395,6 +469,13 @@ export class RealtimeSession {
       }
       case 'error': {
         const code = str('code')
+        if (this.snap.sendingText && (str('turn_id') === this.typedTurn || e.event_type === 'input.text')) {
+          // Refused: the composer still holds the text, so the learner can send it again.
+          this.typedTurn = null
+          this.set({ sendingText: null, error: { code: 'TEXT_TOO_EARLY', message: messageFor('TEXT_TOO_EARLY'), recoverable: true } })
+          break
+        }
+        if (code === 'ASR_FAILED') this.caption({ type: 'turn.dropped', turn_id: str('turn_id') })
         if (code === 'FRAME_INVALID' || code === 'EVENT_INVALID') break // dropped silently, nothing for the learner to do
         this.set({
           error: { code, message: messageFor(code, str('message_ko')), recoverable: e.recoverable !== false },
@@ -406,6 +487,7 @@ export class RealtimeSession {
   }
 
   private onSocketClose({ clean, code }: { clean: boolean; code: number }): void {
+    this.caption({ type: 'closed' })
     const by = this.socket.closedByClient ? null : endedBy(code)
     if (by) {
       // Ended on purpose by the gateway (the `session.state CLOSED` event came first): calm notice, not an error.

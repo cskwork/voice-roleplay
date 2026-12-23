@@ -11,10 +11,24 @@ INTERVAL_DAYS = [0, 1, 3, 7, 14]
 DAY = 86400
 
 
+COLUMNS = "item_id, text_en, text_ko, source_type, source_id, box, due_at, last_result"
+
+
+def all_items(db: Database) -> list[dict]:
+    """Every saved expression, the next one due first."""
+    return db.query(f"SELECT {COLUMNS} FROM review_items ORDER BY due_at, created_at")
+
+
+def remove(db: Database, item_id: str) -> None:
+    with db.tx() as c:
+        if c.execute("DELETE FROM review_items WHERE item_id = ?", (item_id,)).rowcount == 0:
+            raise ApiError("NOT_FOUND")
+
+
 def due_items(db: Database, now: float | None = None, limit: int = 50) -> list[dict]:
     now = now or time.time()
     return db.query(
-        "SELECT item_id, text_en, text_ko, source_type, source_id, box, due_at, last_result FROM review_items"
+        f"SELECT {COLUMNS} FROM review_items"
         " WHERE due_at <= ? ORDER BY due_at LIMIT ?", (now, limit))
 
 

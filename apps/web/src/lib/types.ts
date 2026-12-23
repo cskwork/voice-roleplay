@@ -333,14 +333,3 @@ export interface ReviewItem {
   due_at: number // epoch seconds
   last_result?: string | null
 }
-
-/** One row of the review screen's history list, flattened from `GET /api/history`. */
-export interface HistoryEntry {
-  kind: 'session' | 'attempt'
-  id: string
-  scenario_id?: string
-  exercise_type?: string
-  created_at: number // epoch seconds
-  text: string
-  feedback_count: number
-}

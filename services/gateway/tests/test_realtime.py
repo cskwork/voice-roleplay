@@ -703,3 +703,102 @@ async def test_local_busy_only_when_old_engine_does_not_stop(gw, monkeypatch):
     await closed_by_server(rt)
     retry = await asyncio.to_thread(create_session, gw)
     assert [s.session_id for s in gw.svc.sessions.live_realtime()] == [retry["session_id"]]
+
+
+async def type_turn(rt, turn_id, text):
+    await rt.event("input.text", turn_id=turn_id, text=text)
+
+
+async def test_typed_turn_is_answered_like_a_spoken_one(gw):
+    session, rt = await start(gw, history_opt_in=True)
+    await type_turn(rt, "typed_1", "  Can I get\n a small latte, please? ")
+    final = await rt.until("asr.final", turn_id="typed_1")
+    assert final["text"] == "Can I get a small latte, please?" and final["typed"] is True
+    resp = await rt.until("response.started", turn_id="typed_1")
+    await rt.until("response.done")
+    assert not gw.asr.streams  # nothing was transcribed
+    assert "Can I get a small latte, please?" in gw.llm.calls[-1][-1]["content"]
+    await confirm_playback(rt, resp["response_id"])
+
+    await type_turn(rt, "typed_1", "Something else")  # a repeated id repeats the result, not the reply
+    again = await rt.until("asr.final", turn_id="typed_1")
+    assert again["text"] == "Can I get a small latte, please?" and len(gw.llm.calls) == 1
+
+    ended = await asyncio.to_thread(gw.call, "POST", f"/api/sessions/{session['session_id']}/end", json={})
+    user = [t for t in ended.json()["summary"]["turns"] if t["role"] == "user"]
+    assert [t["text"] for t in user] == ["Can I get a small latte, please?"] and user[0]["metrics"] is None
+    assert gw.record["summary_calls"][0][0]["evidence_type"] == "user_confirmed_text"
+    rows = gw.svc.db.query("SELECT source FROM transcript_revisions WHERE owner_id = 'typed_1'")
+    assert rows == [{"source": "user"}]
+
+
+async def test_typed_turn_interrupts_the_reply_and_replaces_half_spoken_speech(gw):
+    gw.llm.token_delay = 0.05
+    _, rt = await start(gw)
+    await type_turn(rt, "t1", "Hello there")
+    first = await rt.until("response.started", turn_id="t1")
+    await rt.until("response.text", response_id=first["response_id"])
+    await type_turn(rt, "t2", "Actually, a tea please")
+    cancelled = await rt.until("response.cancelled", response_id=first["response_id"])
+    assert cancelled["reason"] == "input_text"
+    shown = " ".join(e["text"] for e in rt.events if e["type"] == "response.text"
+                     and e["response_id"] == first["response_id"])
+    assert gw.svc.sessions.live_realtime()[0].history[-2:] == [  # read on screen, so the partner still knows it said it
+        {"role": "assistant", "text": shown}, {"role": "user", "text": "Actually, a tea please"}]
+    await rt.until("response.started", turn_id="t2")
+    await rt.audio(np.concatenate([silence(320), tone(600)]))  # speech with no pause yet: takes the floor
+    spoken = await rt.until("speech.started")
+    await type_turn(rt, "t3", "Never mind, water")
+    dropped = await rt.until("speech.ended", turn_id=spoken["turn_id"])
+    assert dropped["discarded"] is True
+    await rt.until("response.started", turn_id="t3")
+    await rt.until("response.done")
+
+
+async def test_typed_turn_waits_for_a_spoken_turn_being_transcribed(gw):
+    gw.asr.final_delay = 0.4
+    _, rt = await start(gw)
+    await speak_turn(rt)
+    ended = await rt.until("speech.ended")
+    await type_turn(rt, "typed", "And a muffin")
+    refused = await rt.until("error", code="INVALID_STATE")
+    assert refused["turn_id"] == "typed"
+    await rt.until("response.started", turn_id=ended["turn_id"])
+    await type_turn(rt, "typed", "And a muffin")  # the same line can be sent again
+    await rt.until("asr.final", turn_id="typed")
+    await rt.until("response.started", turn_id="typed")
+
+
+@pytest.mark.parametrize("fields", [{"turn_id": "x", "text": "   "}, {"turn_id": "x", "text": "a" * 401},
+                                    {"turn_id": "", "text": "hi"}, {"turn_id": "x" * 65, "text": "hi"},
+                                    {"turn_id": "x", "text": 3}, {"text": "hi"}])
+async def test_typed_turn_validation(gw, fields):
+    _, rt = await start(gw)
+    await rt.event("input.text", **fields)
+    await rt.until("error", code="EVENT_INVALID")
+    assert not gw.llm.calls
+
+
+async def test_typed_turn_is_refused_while_paused(gw):
+    _, rt = await start(gw)
+    await rt.event("session.pause")
+    await type_turn(rt, "t1", "Hello")
+    await rt.until("error", code="INVALID_STATE", turn_id="t1")
+    await rt.event("session.resume")
+    await type_turn(rt, "t1", "Hello")
+    await rt.until("response.started", turn_id="t1")
+
+
+async def test_delete_one_stored_session(gw):
+    session, rt = await start(gw, history_opt_in=True)
+    path = f"/api/history/sessions/{session['session_id']}"
+    await type_turn(rt, "t1", "One private line")
+    await rt.until("response.done")
+    running = await asyncio.to_thread(gw.call, "DELETE", path)
+    assert running.status_code == 409  # its summary would bring it back
+    await asyncio.to_thread(gw.call, "POST", f"/api/sessions/{session['session_id']}/end", json={})
+    assert (await asyncio.to_thread(gw.call, "DELETE", path)).status_code == 200
+    assert (await asyncio.to_thread(gw.http.get, "/api/history")).json()["sessions"] == []
+    assert gw.svc.db.query("SELECT * FROM transcript_revisions") == [] == gw.svc.db.query("SELECT * FROM turns")
+    assert (await asyncio.to_thread(gw.http.get, "/api/review/items")).json()["items"]  # saved expressions stay
+    assert (await asyncio.to_thread(gw.call, "DELETE", path)).status_code == 404

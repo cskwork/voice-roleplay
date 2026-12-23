@@ -27,13 +27,13 @@ export function Lesson({ scenarioId, opts }: { scenarioId: string; opts: string 
     else if (index > 0 || round > 0) focus.current?.focus()
   }, [index, round])
 
-  if (!sc && app.scenariosLoading) return <main className="page narrow"><Notice>연습할 상황을 불러오는 중이에요…</Notice><a href="#/home">학습 홈으로</a></main>
+  if (!sc && app.scenariosLoading) return <main className="page narrow"><Notice>연습할 상황을 불러오는 중이에요…</Notice><a href="#/more">학습 홈으로</a></main>
   if (!sc || !steps) return (
     <main className="page narrow">
       <h1>이 상황의 짧은 연습을 준비하지 못했어요</h1>
       <Notice tone="warn">{app.scenariosError?.messageKo ?? (!sc ? '이 주소의 상황을 찾을 수 없어요. 다른 상황을 골라 주세요.' : '서로 다른 목표와 예문 3개가 필요해요. 자유 대화나 녹음 연습은 계속할 수 있어요.')}</Notice>
       <div className="row">
-        <a className="btn btn-primary" href="#/home">다른 상황 고르기</a>
+        <a className="btn btn-primary" href="#/more">다른 상황 고르기</a>
         {sc && <><a className="btn" href={`#/talk/${encodeURIComponent(sc.scenario_id)}/${difficulty}:0`}>자유 대화</a><a className="btn" href={`#/practice/${encodeURIComponent(sc.scenario_id)}/${difficulty}:0`}>녹음 연습</a></>}
       </div>
     </main>
@@ -44,7 +44,7 @@ export function Lesson({ scenarioId, opts }: { scenarioId: string; opts: string 
     <main className="page lesson-page" aria-labelledby="lesson-title">
       <header className="lesson-head">
         <div><h1 id="lesson-title" ref={focus} tabIndex={-1}>{sc.title_ko}</h1><p className="muted small">듣고, 내 목소리로 한 문장씩</p></div>
-        <a className="btn btn-ghost" href="#/home"><Icon name="close" size={17} /> 끝내기</a>
+        <a className="btn btn-ghost" href="#/more"><Icon name="close" size={17} /> 끝내기</a>
       </header>
       {index < 3 ? (
         <div className="lesson-layout">
@@ -65,7 +65,7 @@ export function Lesson({ scenarioId, opts }: { scenarioId: string; opts: string 
             const compare = lessonComparison(result)
             return <li key={step.goal.goal_id}><h3>{step.goal.ko}</h3><p lang="en" className="lesson-recap-target">{step.expression.en}</p><details className="lesson-recap-heard"><summary>내가 한 말 보기</summary><p lang="en">{result.transcript}</p></details>{compare.kind !== 'same' && <span className="lesson-review-note">예문을 듣고 다시 말해 볼 표현</span>}</li>
           })}</ol>
-          <div className="lesson-complete-actions"><button className="btn btn-primary btn-lg" onClick={restart}><Icon name="replay" /> 다시 말하기</button><button className="btn" disabled={!app.health?.modes.realtime.available} onClick={() => navigate('talk', scenarioId, `${difficulty}:0`)}>이 상황으로 자유 대화</button><a className="btn btn-ghost" href="#/home">다른 상황 고르기</a></div>
+          <div className="lesson-complete-actions"><button className="btn btn-primary btn-lg" onClick={restart}><Icon name="replay" /> 다시 말하기</button><button className="btn" disabled={!app.health?.modes.realtime.available} onClick={() => navigate('talk', scenarioId, `${difficulty}:0`)}>이 상황으로 자유 대화</button><a className="btn btn-ghost" href="#/more">다른 상황 고르기</a></div>
           {!app.health?.modes.realtime.available && <p className="disabled-reason">{app.health?.modes.realtime.reason_ko ?? '자유 대화가 준비되면 이어 갈 수 있어요.'}</p>}
           <p className="muted small">이번 연습에서만 보여요. 정답·문법·발음 평가는 하지 않아요.</p>
         </section>

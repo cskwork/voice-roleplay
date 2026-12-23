@@ -394,6 +394,9 @@ def test_history_and_review_are_off(shared):
         a.call("POST", f"/api/sessions/{session['session_id']}/end")
         assert a.call("GET", "/api/history").json() == {"sessions": [], "attempts": []}
         assert a.call("GET", "/api/review/due").json() == {"items": []}
+        assert a.call("GET", "/api/review/items").json() == {"items": []}
+        for path in (f"history/sessions/{session['session_id']}", f"history/attempts/{aid}", "review/r_1"):
+            assert a.call("DELETE", f"/api/{path}").status_code == 404
         review = a.call("POST", "/api/review", json={"text_en": "Could I get a latte?"})
         assert review.status_code == 409
         assert shared.svc.db.get_settings() == {}  # nothing about learners in SQLite

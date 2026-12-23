@@ -17,33 +17,35 @@ export function Drill({
   scenarioId,
   voiceId,
   historyOptIn,
-  onDone,
+  hideTarget = false,
 }: {
   target: string
   before?: string
   scenarioId?: string
   voiceId: string
   historyOptIn: boolean
-  onDone?(r: AttemptResult): void
+  /** The caller already shows the sentence and its model audio. */
+  hideTarget?: boolean
 }) {
   const { health, micDeviceId } = useApp()
   const [result, setResult] = useState<AttemptResult | null>(null)
   // Stable: Recorder calls onTakeChange from an effect keyed on it, so a new function each render would clear
   // the result right after it arrives (the drill result never showed).
   const clearResult = useCallback(() => setResult(null), [])
-  const runner = useAttemptRunner((r) => {
-    setResult(r)
-    onDone?.(r)
-  })
+  const runner = useAttemptRunner(setResult)
   const recordedReady = health?.modes.recorded.available ?? false
   const ttsReady = health?.components.tts?.ready ?? false
 
   return (
     <section className="drill" aria-label="다시 말하기 연습">
-      <p className="drill-target" lang="en">
-        {target}
-      </p>
-      <ModelAudio voiceId={voiceId} source={{ text: target }} ttsReady={ttsReady} />
+      {!hideTarget && (
+        <>
+          <p className="drill-target" lang="en">
+            {target}
+          </p>
+          <ModelAudio voiceId={voiceId} source={{ text: target }} ttsReady={ttsReady} />
+        </>
+      )}
       <Recorder
         deviceId={micDeviceId}
         minMs={1000}

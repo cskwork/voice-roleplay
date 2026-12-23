@@ -188,7 +188,7 @@ Results on 2026-10-28:
 | Feedback library | 50 passed, 0 failed, 9 skipped | 50 passed, 0 failed, 9 skipped |
 | Pronunciation benchmark harness | 18 passed, 0 failed, 1 skipped | 18 passed, 0 failed, 1 skipped |
 | Scenario content | 103 passed | 103 passed |
-| Web (vitest) | 52 passed, 11 files | 52 passed, 11 files |
+| Web (vitest) | 52 passed, 11 files | 117 passed, 18 files (2026-12-23) |
 
 Fixed on this branch: on a clean `npm ci`, `npm run build` (step 3 of `./app setup`) failed with TS2339 in
 `apps/web/vite.config.ts`. The dev-proxy typings need `@types/node`, which was not declared. Commit 0106928

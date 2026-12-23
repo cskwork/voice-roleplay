@@ -147,7 +147,7 @@ export function Result({ attemptId }: { attemptId: string }) {
     return (
       <main className="page narrow">
         <Notice>결과가 이 화면에 남아 있지 않아요. 저장하지 않은 결과는 새로고침하면 사라져요.</Notice>
-        <a className="btn btn-primary" href="#/home">
+        <a className="btn btn-primary" href="#/more">
           학습 홈으로
         </a>
       </main>
@@ -309,7 +309,7 @@ export function Result({ attemptId }: { attemptId: string }) {
         <a className="btn" href={`#/practice/${encodeURIComponent(meta.scenarioId)}/${encodeURIComponent(meta.opts)}`}>
           다른 연습
         </a>
-        <a className="btn btn-ghost" href="#/home">
+        <a className="btn btn-ghost" href="#/more">
           학습 홈
         </a>
       </div>

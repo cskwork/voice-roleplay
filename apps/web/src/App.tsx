@@ -53,7 +53,7 @@ export function App() {
   const current = route[0] ?? 'setup'
   const inTalk = current === 'talk'
   const inLesson = current === 'lesson'
-  const learning = inTalk || inLesson || current === 'home' || current === 'more'
+  const learning = inTalk || inLesson || current === 'home' || current === 'more' || current === 'review'
   const routeKey = route.join('/')
   // A new screen starts at its top, not at the previous screen's scroll position.
   useEffect(() => {
