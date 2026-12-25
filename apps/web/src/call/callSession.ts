@@ -48,6 +48,8 @@ export interface CallSnapshot {
   line: HamLine | null
   lines: CallLine[]
   tip: string
+  /** What the learner is saying or just said in this turn, as the recogniser hears it. */
+  mine: string
   slow: boolean
   /** Why the call could not start or broke off. */
   error: ApiError | null
@@ -55,7 +57,7 @@ export interface CallSnapshot {
 }
 
 /** A call before anything has happened. */
-export const IDLE: CallSnapshot = { phase: 'dialing', title: null, turn: 0, turns: 4, line: null, lines: [], tip: '', slow: false, error: null, endedBy: null }
+export const IDLE: CallSnapshot = { phase: 'dialing', title: null, turn: 0, turns: 4, line: null, lines: [], tip: '', mine: '', slow: false, error: null, endedBy: null }
 
 /** What the screen does with the character at each moment. */
 export interface CallView {
@@ -274,7 +276,7 @@ export class CallSession {
       this.socket?.startManualTurn()
       this.recording = []
       this.mic?.setMuted(false)
-      this.go('listening', { tip: '' })
+      this.go('listening', { tip: '', mine: '' })
     } else if (phase === 'listening') {
       this.mic?.setMuted(true)
       this.go('sending', { tip: '' })
@@ -526,6 +528,9 @@ export class CallSession {
           this.go('sending', { tip: '' })
         }
         break
+      case 'asr.partial':
+        if (this.snap.phase === 'listening' || this.snap.phase === 'sending') this.set({ mine: str('text').trim() })
+        break
       case 'asr.final': {
         const text = str('text').trim()
         if (!text) {
@@ -537,7 +542,7 @@ export class CallSession {
         if (this.snap.lines.some((l) => l.key === key)) break
         this.mine.push({ key, pcm: this.recording })
         this.recording = []
-        this.set({ lines: [...this.snap.lines, { who: 'me', key, text }] })
+        this.set({ mine: text, lines: [...this.snap.lines, { who: 'me', key, text }] })
         break
       }
       case 'turn.warning':

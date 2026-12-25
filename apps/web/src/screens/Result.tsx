@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { ModelAudio } from '../components/ModelAudio'
 import { PronunciationCard, PronunciationUnavailable } from '../components/Pronunciation'
@@ -7,9 +7,10 @@ import { diffCount, WordDiff } from '../components/WordDiff'
 import { useJobPoll } from '../hooks/audio'
 import { api } from '../lib/api'
 import { messageFor, toApiError } from '../lib/errors'
+import { attemptNotes } from '../lib/tabStore'
 import { unavailableReason } from '../lib/pronunciation'
 import type { AttemptResult, Metrics } from '../lib/types'
-import { navigate, useApp, useVoiceId, type StoredResult } from '../state'
+import { navigate, useApp, useVoiceId, type AttemptMeta, type StoredResult } from '../state'
 import { roleplayThread } from './Practice'
 
 const TYPE_LABEL = { reading: '문장 읽기', shadowing: '따라 말하기', free_answer: '자유 답변', roleplay_turn: '턴제 역할극', drill: '다시 말하기' } as const
@@ -143,12 +144,41 @@ export function Result({ attemptId }: { attemptId: string }) {
   const voiceId = useVoiceId(sc)
   const [reloadError, setReloadError] = useState<string | null>(null)
 
+  // The page was reloaded: the gateway still has the result for 15 minutes; this tab only kept what was practised.
+  const [note] = useState(() => (stored ? null : attemptNotes.get(attemptId)))
+  const [gone, setGone] = useState(!stored && !note)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const { rememberResult } = app
+  const load = useCallback(async () => {
+    if (!note) return
+    setLoadError(null)
+    try {
+      rememberResult({ result: await api.result(attemptId), meta: note as AttemptMeta })
+    } catch (e) {
+      const error = toApiError(e)
+      if (error.code === 'NOT_FOUND') setGone(true)
+      else setLoadError(error.messageKo)
+    }
+  }, [note, attemptId, rememberResult])
+  useEffect(() => void load(), [load])
+
+  if (loadError && !stored) {
+    return (
+      <main className="page narrow">
+        <Notice tone="danger" icon="alert">
+          결과를 불러오지 못했어요. {loadError} <button type="button" className="link" onClick={() => void load()}>다시 불러오기</button>
+        </Notice>
+      </main>
+    )
+  }
+
+  if (!gone && (!stored || (!sc && app.scenariosLoading))) return <main className="page narrow"><Notice>결과를 불러오고 있어요…</Notice></main>
   if (!stored || !sc) {
     return (
       <main className="page narrow">
-        <Notice>결과가 이 화면에 남아 있지 않아요. 저장하지 않은 결과는 새로고침하면 사라져요.</Notice>
+        <Notice>볼 수 있는 결과가 없어요. 저장하지 않은 결과는 연습하고 15분 동안만 볼 수 있어요.</Notice>
         <a className="btn btn-primary" href="#/more">
-          학습 홈으로
+          다른 상황 고르기
         </a>
       </main>
     )
@@ -307,10 +337,10 @@ export function Result({ attemptId }: { attemptId: string }) {
           </button>
         )}
         <a className="btn" href={`#/practice/${encodeURIComponent(meta.scenarioId)}/${encodeURIComponent(meta.opts)}`}>
-          다른 연습
+          다른 녹음 연습
         </a>
         <a className="btn btn-ghost" href="#/more">
-          학습 홈
+          다른 상황 고르기
         </a>
       </div>
     </main>

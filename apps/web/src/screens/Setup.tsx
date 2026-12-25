@@ -150,7 +150,7 @@ export function Setup() {
             <p className="muted small">마이크와 소리는 아래에서 먼저 확인해 볼 수 있어요.</p>
           </div>
           <button type="button" className="btn btn-primary" onClick={goHome}>
-            학습 시작 <Icon name="play" size={16} />
+            연습 시작 <Icon name="play" size={16} />
           </button>
         </section>
       ) : (
@@ -258,7 +258,7 @@ export function Setup() {
 
       <div className="page-actions">
         <button type="button" className={health?.ready ? 'btn' : 'btn btn-primary'} onClick={goHome}>
-          학습 홈으로
+          홈으로
         </button>
       </div>
     </main>

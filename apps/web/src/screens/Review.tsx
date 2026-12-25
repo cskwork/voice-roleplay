@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ConfirmDelete } from '../components/ConfirmDelete'
 import { HistoryRow } from '../components/HistoryRow'
 import { Icon } from '../components/Icon'
+import { RecentSummary } from '../components/RecentSummary'
 import { ReviewDeck } from '../components/ReviewDeck'
 import { Notice } from '../components/ui'
 import { api } from '../lib/api'
@@ -74,6 +75,7 @@ export function Review() {
         <p className="lead">저장한 표현을 떠올려 말하고, 지난 대화를 다시 읽어 봐요.</p>
       </header>
 
+      <RecentSummary unsavedOnly />
       {error && (
         <Notice tone="danger" icon="alert">
           {error}{' '}
@@ -225,8 +227,8 @@ function EmptyReview({ finished }: { finished: number }) {
       <h2 id="empty-h">{finished > 0 ? '저장한 표현을 모두 지웠어요' : '아직 복습할 표현이 없어요'}</h2>
       <p className="muted">
         {settings.history_opt_in
-          ? '기록 저장이 켜져 있어요. 자유 대화나 녹음 연습을 마치면 개선 제안과 대화 내용이 여기에 모여요.'
-          : '기록 저장을 켜고 자유 대화나 녹음 연습을 하면, 개선 제안과 대화 내용이 여기에 모여요. 글만 이 컴퓨터에 저장하고 음성은 저장하지 않아요.'}
+          ? '기록 저장이 켜져 있어요. 지금부터 하는 상황별 대화나 녹음 연습을 마치면 개선 제안과 대화 내용이 여기에 모여요.'
+          : '기록 저장을 켜고 상황별 대화나 녹음 연습을 하면, 개선 제안과 대화 내용이 여기에 모여요. 이미 마친 대화는 들어가지 않아요. 글만 이 컴퓨터에 저장하고 음성은 저장하지 않아요. 햄찌와의 통화는 저장하지 않아요.'}
       </p>
       <div className="row">
         <a className={settings.history_opt_in ? 'btn btn-primary' : 'btn'} href="#/more">

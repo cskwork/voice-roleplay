@@ -112,20 +112,18 @@ export interface Reply {
   playGaps: number[] // ms between one segment's completion and the next segment's start
 }
 
-/** Open the Talk screen for a scenario, press 대화 시작, wait for the opening line to finish playing. */
+/** Open the Talk screen for a scenario, press start, wait for the opening line to finish playing. */
 export async function startConversation(page: Page, scenario = 'cafe_order', opts = 'normal:0', viaHome = false): Promise<Reply> {
   if (viaHome) {
-    await page.goto('/#/home')
-    await page.getByRole('radio', { name: /실시간 회화/ }).check()
-    const card = page.locator('li.scenario', { hasText: scenarioTitle(scenario) })
-    await expect(card.getByRole('button', { name: /이 상황으로 연습/ })).toBeEnabled({ timeout: 60_000 })
-    await card.getByRole('button', { name: /이 상황으로 연습/ }).click()
+    await page.goto('/#/more')
+    await page.locator('.scene-list button', { hasText: scenarioTitle(scenario) }).click()
   } else {
     await page.goto(`/#/talk/${scenario}/${opts}`)
   }
   await page.evaluate(() => window.__e2e.micReady())
   const from = await logLen(page)
-  const start = page.getByRole('button', { name: '대화 시작' })
+  // [대화하기] on the situation screen starts at once; a talk address waits for [대화 시작하기].
+  const start = viaHome ? page.getByRole('button', { name: '대화하기', exact: true }) : page.getByRole('button', { name: '대화 시작' })
   await expect(start).toBeEnabled({ timeout: 60_000 })
   await start.click()
   const started = await waitFor(page, from, { kind: 'ws_in', type: 'response.started', opening: true }, 30_000)

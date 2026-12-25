@@ -30,10 +30,11 @@ test('user flow: one realtime turn, then 녹음형 연습 without 종료 → sub
   const sessionId = await startCafe(page, true)
   await speakTurn(page, 'e2e_cafe_01')
 
-  // Leave the conversation the way a learner would: brand link → 학습 홈 → 녹음형 연습 → the same scenario.
+  // Leave the conversation the way a learner would: brand link → 상황별 대화 → the same situation → recorded practice.
   await page.getByRole('link', { name: '말하기 연습 홈' }).click()
-  await page.getByRole('radio', { name: /녹음형 연습/ }).check()
-  await page.locator('li.scenario', { hasText: scenarioTitle('cafe_order') }).getByRole('button', { name: /이 상황으로 연습/ }).click()
+  await page.getByRole('link', { name: '상황별 대화' }).click()
+  await page.locator('.scene-list button', { hasText: scenarioTitle('cafe_order') }).click()
+  await page.getByRole('button', { name: '문장 읽기·자유 답변 녹음하기' }).click()
   await page.waitForURL(/#\/practice\/cafe_order/)
   await page.evaluate(() => window.__e2e.micReady())
   await submitReading(page)

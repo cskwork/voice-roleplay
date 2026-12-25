@@ -22,7 +22,7 @@ test('CO-5 summary drill: grammar error -> improvement -> 다시 말하기 recor
   expect(turn.final.text.toLowerCase()).toContain('yesterday')
 
   await endConversation(page)
-  await expect(page.getByRole('heading', { name: /이렇게 말해 봤어요/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /수고했어요/ })).toBeVisible()
   await expect(page.locator('ol.said li').first()).toContainText(/yesterday/i)
 
   // At least one improvement with a suggestion and its drill button.

@@ -3,7 +3,7 @@
 ## Requirements
 
 - An Apple Silicon Mac. Validated on an M3 Pro with 36 GB; smaller machines are untested.
-- About 30 GB of free disk: the files pinned in [`models.lock.json`](../models.lock.json) add up to about 19 GiB, and the Python environments take about 5.5 GB.
+- About 25 GB of free disk: the files `./app setup` downloads from [`models.lock.json`](../models.lock.json) add up to about 15 GB (files marked `required: false` are not downloaded), the Python environments take about 5.5 GB, and the rest is working room. `./app doctor` and `./app setup` compare your free space with what is still missing.
 - [uv](https://docs.astral.sh/uv/), git, Node.js 22 or newer, and `brew install llama.cpp`.
 - Optional: Xcode Command Line Tools, so setup can build pyworld for the word-timing worker. Without them setup warns and finishes without that feature.
 - A headset is recommended. Echo from speakers can trigger barge-in.

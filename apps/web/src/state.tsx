@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from './lib/api'
 import { ApiError, toApiError } from './lib/errors'
+import { attemptNotes } from './lib/tabStore'
 import { pickVoiceId } from './lib/voice'
 import type { AttemptResult, ExerciseType, Health, Scenario, SessionSummary, Settings } from './lib/types'
 
@@ -34,7 +35,7 @@ export interface FinishedSession {
   scenarioId: string
   /** `difficulty:optIn` route options the session was started with (for "같은 상황 다시 하기"). */
   opts: string
-  /** Final learner captions, in order. In memory only, cleared with the rest of the summary. */
+  /** Final learner captions, in order. In memory only: after a reload the gateway is asked again (lib/tabStore.ts). */
   said: { text: string; typed: boolean }[]
   summary: SessionSummary | null
   error: string | null
@@ -71,6 +72,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [micDeviceId, setMic] = useState(() => localStorage.getItem(MIC_KEY) ?? '')
   const [results, setResults] = useState(() => new Map<string, StoredResult>())
+  const rememberResult = useCallback((r: StoredResult) => {
+    attemptNotes.set(r.result.attempt_id, r.meta)
+    setResults((m) => new Map(m).set(r.result.attempt_id, r))
+  }, [])
   const [lastSession, setLastSession] = useState<FinishedSession | null>(null)
 
   const refreshHealth = useCallback(async () => {
@@ -108,11 +113,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setMic(id)
       },
       results,
-      rememberResult: (r) => setResults((m) => new Map(m).set(r.result.attempt_id, r)),
+      rememberResult,
       lastSession,
       setLastSession,
     }),
-    [health, healthError, refreshHealth, scenarios, scenariosError, scenariosLoading, settings, micDeviceId, results, lastSession],
+    [health, healthError, refreshHealth, scenarios, scenariosError, scenariosLoading, settings, micDeviceId, results, rememberResult, lastSession],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
