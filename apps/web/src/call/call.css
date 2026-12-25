@@ -75,20 +75,29 @@ img.hc-face { inline-size: 2.75rem; block-size: 2.75rem; object-fit: contain; }
 .hc-call .room { position: absolute; inset: -2%; background: url(./room.svg) center / cover; filter: blur(2.5px); }
 .hc-call .ham { position: absolute; left: 50%; bottom: 0; inline-size: min(114cqw, 63cqh, 38rem); aspect-ratio: 1; translate: -50% 0; }
 .hc-call .ham svg { position: absolute; left: 0; inline-size: 100%; block-size: 100%; top: calc(100% - 100cqh + max(24cqh, 5.5rem) - 5%); overflow: visible; display: block; }
-.hc-call .top { position: absolute; inset-inline: 0; top: max(0.75rem, env(safe-area-inset-top)); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.75rem; padding-inline: 0.75rem 1rem; }
+.hc-call .top { position: absolute; inset-inline: 0; top: max(0.75rem, env(safe-area-inset-top)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.75rem; padding-inline: 0.75rem; }
 .chip-btn { display: flex; align-items: center; gap: 0.375rem; min-block-size: 2.75rem; padding: 0.25rem 0.875rem 0.25rem 0.625rem; border: 0; border-radius: 99px; background: color-mix(in oklab, #fff 86%, transparent); color: var(--ink); font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
 .chip-btn svg { inline-size: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; }
+/* 끊기는 전화 거는 화면과 같은 빨강 */
+.chip-btn.end { padding-inline: 0.75rem 0.875rem; background: var(--hang); color: #fff; }
+.chip-btn.end svg { fill: currentColor; stroke: none; }
+.chip-btn.end:hover { background: var(--hang-edge); }
 .hc-call .bar { block-size: 1rem; border-radius: 99px; background: color-mix(in oklab, var(--cocoa) 62%, transparent); overflow: hidden; }
 .hc-call .bar span { display: block; block-size: 100%; border-radius: 99px; background: #7cc94b; position: relative; transition: inline-size 500ms var(--out); }
 .hc-call .bar span::after { content: ''; position: absolute; inset: 0.25rem 0.625rem auto; block-size: 0.25rem; border-radius: 99px; background: #fff; opacity: 0.35; }
-.hc-call .caption { position: absolute; inset-inline: 1rem; bottom: 1.25rem; margin-inline: auto; inline-size: fit-content; max-inline-size: min(100% - 2rem, 30rem); padding: 0.625rem 1.125rem 0.75rem; border-radius: var(--r-md); background: color-mix(in oklab, var(--cocoa) 84%, transparent); color: #fff; text-align: center; }
+.hc-call .captions-stack { position: absolute; inset-inline: 1rem; bottom: 1.25rem; display: grid; justify-items: center; gap: 0.5rem; }
+.hc-call .caption { max-inline-size: min(100%, 30rem); padding: 0.625rem 1.125rem 0.75rem; border-radius: var(--r-md); background: color-mix(in oklab, var(--cocoa) 84%, transparent); color: #fff; text-align: center; }
 .hc-call .caption .gloss { display: block; min-block-size: 1.4em; font-size: 0.9375rem; color: #f3e3ce; line-height: 1.4; }
 .hc-call .caption .line { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.35; text-wrap: balance; }
 .hc-call .caption i { font-style: normal; opacity: 0; }
 .hc-call .caption i.on { opacity: 1; }
-.hc-call .tip { position: absolute; inset-inline: 1rem; bottom: 1.25rem; margin-inline: auto; inline-size: fit-content; padding: 0.5rem 1rem; border-radius: var(--r-md); background: var(--cream); color: var(--ink); font-weight: 600; text-align: center; text-wrap: balance; }
+.hc-call .mine { display: flex; align-items: center; gap: 0.75rem; max-inline-size: min(100%, 30rem); padding: 0.625rem 1.125rem; border-radius: var(--r-md); background: #fff; box-shadow: 0 0 0 2px var(--mint), 0 6px 18px rgb(42 32 26 / 22%); color: var(--ink); font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.hc-call .levels { flex: none; display: flex; align-items: center; gap: 0.1875rem; block-size: 1.5rem; }
+.hc-call .levels i { inline-size: 0.25rem; block-size: 1.5rem; border-radius: 99px; background: var(--mint); scale: 1 calc(0.2 + min(0.8, var(--lv, 0) * var(--gain, 1))); transition: scale 80ms linear; }
+.hc-call .levels i:nth-child(2n) { --gain: 1.7; }
+.hc-call .levels i:nth-child(3) { --gain: 2.4; }
+.hc-call .tip { padding: 0.5rem 1rem; border-radius: var(--r-md); background: var(--cream); color: var(--ink); font-weight: 600; text-align: center; text-wrap: balance; }
 .hc-call .tip:empty { display: none; }
-.hc-call .caption ~ .tip { bottom: 7.25rem; }
 .hc-call .controls { display: grid; grid-template-columns: minmax(4.75rem, 1fr) minmax(0, 14rem) minmax(4.75rem, 1fr); align-items: center; justify-items: center; gap: 0.5rem; padding: 1.375rem 0.75rem max(2rem, env(safe-area-inset-bottom)); }
 .hc-call .side { display: grid; justify-items: center; gap: 0.125rem; min-inline-size: 4.75rem; min-block-size: 3.5rem; padding: 0.25rem; border: 0; border-radius: var(--r-md); background: none; color: var(--seed); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
 .hc-call .side svg { inline-size: 1.75rem; }
@@ -130,6 +139,12 @@ img.hc-face { inline-size: 2.75rem; block-size: 2.75rem; object-fit: contain; }
 .hc-review .hint { text-align: center; color: var(--ink-2); padding-block: 0.5rem 1rem; text-wrap: balance; }
 .hc-review .foot { padding: 0.75rem 1rem max(1.5rem, env(safe-area-inset-bottom)); }
 .hc-review .foot .hc-btn { max-inline-size: 40rem; margin-inline: auto; }
+.hc-review .next { display: grid; gap: 0.75rem; max-inline-size: 40rem; margin: 2rem auto 0.5rem; padding: 1.25rem; border-radius: var(--r-lg); background: var(--paper-2); }
+.hc-review .next h2 { font-size: 1.125rem; line-height: 1.4; }
+.hc-review .next p { color: var(--ink-2); }
+.hc-btn.quiet { background: var(--paper-2); box-shadow: inset 0 0 0 2px var(--hair); }
+.hc-btn.quiet:hover:not(:disabled) { background: #f3ebde; }
+.hc-btn.quiet:active:not(:disabled) { translate: 0 1px; box-shadow: inset 0 0 0 2px var(--hair); }
 .hc-talk { display: grid; gap: 1rem; max-inline-size: 40rem; margin-inline: auto; }
 .hc-talk li { display: grid; grid-template-columns: 2.75rem minmax(0, auto); gap: 0.75rem; align-items: start; justify-content: start; }
 .hc-talk li.me { grid-template-columns: minmax(0, auto); justify-content: end; }
@@ -168,6 +183,7 @@ dialog.hc-sheet.dark .hc-face { inline-size: 8rem; block-size: 8rem; margin: 0 a
 .hc-home { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; max-inline-size: 60rem; margin: 1.5rem auto 3rem; padding-inline: 1rem; gap: 1.5rem; }
 .hc-home .hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1.25rem; padding: 1.75rem clamp(1rem, 5vw, 1.5rem) 2rem; border-radius: 1.75rem; background: var(--cocoa); color: #fff; text-align: center; }
 .hc-home .say h1 { font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem); font-weight: 700; line-height: 1.25; letter-spacing: -0.025em; }
+.hc-home .what { color: #fff; font-size: 1.0625rem; padding-block: 0.375rem 0.25rem; text-wrap: balance; }
 .hc-home .online { display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: #eadccb; }
 .hc-home .dot { flex: none; inline-size: 0.625rem; block-size: 0.625rem; border-radius: 50%; background: #7ee08a; }
 .hc-home .online.wait .dot { background: #cbb9a8; }
@@ -196,7 +212,16 @@ dialog.hc-sheet.dark .hc-face { inline-size: 8rem; block-size: 8rem; margin: 0 a
 .hc-home .topics button:hover { background: #fff6e0; }
 .hc-home .topics button[aria-pressed='true'] { background: #fff1c9; box-shadow: inset 0 0 0 3px var(--seed-edge); }
 .hc-home .topics small { font-size: 0.9375rem; color: var(--ink-2); }
-.hc-home .recents .empty { color: var(--ink-2); }
+/* 통화 말고 상황별 대화: 앱을 켜면 두 길이 나란히 보인다 */
+.hc-home .scenes { display: grid; gap: 1rem; }
+.hc-home .scenes-head h2 { padding: 0; font-size: 1.375rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; }
+.hc-home .scenes-head p { color: var(--ink-2); }
+.hc-home .scenes ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: 0.75rem; }
+.hc-home .scenes li button { display: grid; gap: 0.25rem; align-content: start; inline-size: 100%; block-size: 100%; min-block-size: 4.5rem; padding: 0.875rem 1.125rem; border: 0; border-radius: var(--r-lg); background: var(--paper); text-align: start; box-shadow: inset 0 0 0 1px var(--hair); cursor: pointer; }
+.hc-home .scenes li button:hover { background: #fff6e0; box-shadow: inset 0 0 0 2px var(--seed-edge); }
+.hc-home .scenes b { font-size: 1.0625rem; }
+.hc-home .scenes small { font-size: 0.9375rem; line-height: 1.45; color: var(--ink-2); }
+.hc-home .recents h2 small { font-weight: 400; font-size: 0.9375rem; }
 .hc-home .recents li + li { border-block-start: 1px solid var(--hair); }
 .hc-home .recents li button { display: grid; inline-size: 100%; min-block-size: 4rem; padding: 0.5rem 0; border: 0; background: none; color: inherit; text-align: start; align-content: center; cursor: pointer; }
 .hc-home .recents li b { font-size: 1.0625rem; font-weight: 600; }
@@ -207,7 +232,8 @@ dialog.hc-sheet.dark .hc-face { inline-size: 8rem; block-size: 8rem; margin: 0 a
   .hc-home .hero > .hc-face { grid-column: 1; grid-row: 1 / span 2; align-self: center; inline-size: 17rem; }
   .hc-home .say { grid-column: 2; align-self: end; }
   .hc-home .cta { grid-column: 2; align-self: start; }
-  .hc-home .online { justify-content: start; }
+  .hc-home .what { color: #fff; font-size: 1.0625rem; padding-block: 0.375rem 0.25rem; text-wrap: balance; }
+.hc-home .online { justify-content: start; }
 }
 
 @media (prefers-reduced-motion: reduce) { .hc-calling { transition: opacity 100ms linear; } }
@@ -221,7 +247,8 @@ dialog.hc-sheet.dark .hc-face { inline-size: 8rem; block-size: 8rem; margin: 0 a
   .hc-call .controls { grid-template-columns: 1fr 1fr; padding-block: 0.75rem max(1rem, env(safe-area-inset-bottom)); }
   .hc-call .controls .speak { grid-column: 1 / -1; grid-row: 1; }
   .chip-btn { padding-inline: 0.5rem 0.625rem; }
-  .hc-call .caption { bottom: 0.5rem; padding: 0.375rem 0.75rem 0.5rem; }
+  .hc-call .captions-stack { bottom: 0.5rem; }
+  .hc-call .caption { padding: 0.375rem 0.75rem 0.5rem; }
   .hc-call .caption .line { font-size: 1.0625rem; }
   .hc-call .caption .gloss { font-size: 0.875rem; line-height: 1.3; }
   .hc-calling .ring .hc-face { inline-size: 6rem; block-size: 6rem; }
@@ -242,7 +269,7 @@ dialog.hc-sheet.dark .hc-face { inline-size: 8rem; block-size: 8rem; margin: 0 a
 }
 /* 낮은 무대(휴대폰 가로): 자막을 옆으로 비켜 얼굴을 가리지 않는다 */
 @container hc-stage (max-block-size: 22rem) and (min-aspect-ratio: 1/1) {
-  .hc-call .caption, .hc-call .tip { margin-inline: 0 auto; max-inline-size: 34cqw; }
+  .hc-call .captions-stack { inset-inline-end: auto; max-inline-size: 34cqw; justify-items: start; }
   .hc-call .ham { inline-size: 108cqh; translate: -30% 0; }
 }
 /* 글자 200%의 휴대폰: 얼굴을 위로 올려 자막에 가리지 않게 */

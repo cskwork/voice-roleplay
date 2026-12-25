@@ -2,6 +2,7 @@ import { withPrefix } from './base'
 import { ApiError, messageFor } from './errors'
 import { historyEntries, type HistoryEntry } from './history'
 import { listOf, obj } from './json'
+import { settingsSaved } from './tabStore'
 import type {
   AttemptResult,
   CallInfo,
@@ -100,7 +101,11 @@ export const api = {
   /** Character video calls (PROTOCOL §13); empty when the gateway offers none. */
   calls: async () => listOf<CallInfo>(await json<unknown>('GET', '/api/scenarios'), 'calls'),
   settings: () => json<Settings>('GET', '/api/settings'),
-  saveSettings: (s: Partial<Settings>) => json<Settings>('PUT', '/api/settings', s),
+  saveSettings: async (s: Partial<Settings>) => {
+    const saved = await json<Settings>('PUT', '/api/settings', s)
+    settingsSaved.mark(s)
+    return saved
+  },
 
   createSession: (body: { mode: 'realtime' | 'turn_based'; scenario_id: string; difficulty: Difficulty; history_opt_in: boolean; feedback_policy: 'session_end' }) =>
     json<{ session_id: string }>('POST', '/api/sessions', body),
@@ -117,6 +122,8 @@ export const api = {
     (await json<{ ko: string | null }>('POST', `/api/sessions/${encodeURIComponent(sessionId)}/word-gloss`, { word, turn_id: turnId })).ko,
   endSession: async (id: string): Promise<SessionSummary> =>
     normalizeSummary(await json<unknown>('POST', `/api/sessions/${encodeURIComponent(id)}/end`, {})),
+  /** A conversation that already ended: its summary and what the learner said, for as long as the gateway keeps them. */
+  endedSession: async (id: string) => normalizeEnded(await json<unknown>('POST', `/api/sessions/${encodeURIComponent(id)}/end`, {})),
   /**
    * The same end request while the page is unloading: `keepalive` lets it outlive the page, and unlike
    * `sendBeacon` it can carry the CSRF header the gateway requires (the cookie and Origin go with it).
@@ -221,6 +228,14 @@ export function normalizeSummary(raw: unknown): SessionSummary {
     goals: Array.isArray(s.goals) ? (s.goals as GoalState[]) : [],
     status: typeof s.status === 'string' ? s.status : 'ok',
     reason: typeof s.reason === 'string' ? s.reason : null,
+  }
+}
+
+export function normalizeEnded(raw: unknown): { summary: SessionSummary; said: { text: string; typed: boolean }[] } {
+  const turns = listOf<Record<string, unknown>>(obj(raw).summary, 'turns')
+  return {
+    summary: normalizeSummary(raw),
+    said: turns.flatMap((t) => (t.role === 'user' && typeof t.text === 'string' && t.text.trim() ? [{ text: t.text.trim(), typed: t.typed === true }] : [])),
   }
 }
 

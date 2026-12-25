@@ -2,7 +2,7 @@
 
 [English](README.md) · **한국어** · [소개 페이지](https://cskwork.github.io/voice-roleplay/)
 
-내 컴퓨터에서만 돌아가는 영어 말하기 연습 서비스입니다. 브라우저에서 AI와 영어로 역할극 대화를 하거나(실시간 모드), 문장 읽기·따라 말하기·자유 답변을 녹음해 전사와 텍스트 피드백을 받습니다(녹음형 모드). 음성 인식(Qwen3-ASR-0.6B), 음성 합성(Fun-CosyVoice3-0.5B-2512), 대화 모델(Qwen3-4B-Instruct-2507, llama.cpp)이 모두 로컬에서 실행되고, 설치가 끝난 뒤에는 인터넷 연결 없이 동작합니다.
+내 컴퓨터에서만 돌아가는 영어 말하기 연습 서비스입니다. 브라우저에서 AI와 영어로 역할극 대화를 하거나(실시간 모드), 문장 읽기·따라 말하기·자유 답변을 녹음해 전사와 텍스트 피드백을 받습니다(녹음형 모드). 상황은 카페 주문부터 면접까지 여덟 가지이고, 햄스터 캐릭터 햄찌와 채점 없이 짧게 통화할 수도 있습니다. 음성 인식(Qwen3-ASR-0.6B), 음성 합성(Fun-CosyVoice3-0.5B-2512), 대화 모델(Qwen3-4B-Instruct-2507, llama.cpp)이 모두 로컬에서 실행되고, 설치가 끝난 뒤에는 인터넷 연결 없이 동작합니다.
 
 **API 모드**(`./app setup --api`, `./app start --api`)는 큰 대화·목소리 모델 없이 돌고, 부품마다 쓰는 곳을 고릅니다(`services/gateway/config.toml`의 `[api]`, 환경 변수 `VR_API_LLM_PROVIDER`·`VR_API_ASR_PROVIDER`·`VR_API_TTS_PROVIDER`). 처음 설정은 키가 하나도 필요 없습니다(2026-11-26): 대화 글은 이 PC에 로그인된 Claude Code CLI(`claude-haiku-4-5`, 생각 끔), 음성 인식은 이 PC의 Qwen3-ASR-0.6B, 목소리는 이 PC의 Kokoro-82M입니다. `OPENAI_API_KEY`가 있으면 음성 인식을 OpenAI `gpt-live-transcribe`로, `OPENROUTER_API_KEY`가 있으면 목소리를 OpenRouter를 거친 Deepgram Aura-2로 바꿉니다. 대화 글은 Codex CLI(`gpt-6-luna`), Claude API(`ANTHROPIC_API_KEY`, `claude-haiku-5-5`), OpenRouter(`openai/gpt-4.1-mini`)로도 고를 수 있습니다. `./app setup --api`는 Kokoro(약 120MB)와 Qwen3-ASR(약 1.8GB)을 고정 해시로 받습니다(`--no-local-voice`로 건너뜀). 처음 설정에서는 목소리가 이 PC 밖으로 나가지 않고, 대화 글만 로그인된 CLI 계정의 약관대로 Anthropic(미국)으로 갑니다(개인 구독 계정에는 데이터 보존 없음 설정이 없습니다). M4에서 키 없이 잰 값(2026-11-26, 세 번): 말 끝 → 받아쓰기 확정 1.5~1.8초, → 첫 대답 글 2.3~2.6초, → 첫 대답 소리 3.3~4.2초. 자세한 내용은 영어 README의 "API mode"와 `contracts/PROTOCOL.md` §1.1에 있습니다.
 
@@ -13,6 +13,23 @@
 | ![학습 홈](docs/screenshots/home.png) | ![실시간 회화](docs/screenshots/realtime.png) | ![모바일 실시간 회화](docs/screenshots/mobile-realtime.png) |
 
 스크린샷은 실제 모델로 실행한 화면입니다. 학습자 음성만 테스트용 합성 음성(macOS `say`)으로 넣었습니다(`tests/e2e/docs/`).
+
+## 빠른 시작
+
+필요한 것: Apple Silicon Mac(검증: M3 Pro 36 GB), 디스크 여유 약 25 GB(모델 약 15 GB, Python 환경 약 5.5 GB, 나머지는 작업 공간), [uv](https://docs.astral.sh/uv/), git, Node.js 22 이상, `brew install llama.cpp`. 선택 구성 요소인 발음 워커는 pyworld를 소스에서 빌드하므로 Xcode Command Line Tools가 필요합니다(없으면 setup이 경고만 하고 발음 분석 없이 설치를 마칩니다).
+
+```sh
+git clone https://github.com/cskwork/voice-roleplay.git
+cd voice-roleplay
+./app setup      # 설치 내용을 보여 주고 y/N으로 동의를 받은 뒤 진행 (--yes: 묻지 않음)
+./app doctor     # 장비, 런타임, 모델 해시, 포트, 음성, 오프라인 준비 상태 표
+./app start      # 워커 예열이 끝나면 http://127.0.0.1:8710 출력
+./app stop       # 진행 중 작업 취소, 워커 종료, 남은 프로세스 정리
+```
+
+`./app setup`이 하는 일: 각 Python 컴포넌트를 잠금 파일 그대로 `uv sync --frozen`(발음 워커는 `workers/pronunciation/setup.sh`), `workers/tts/setup.sh`로 `vendor/CosyVoice`를 고정 커밋에 clone, `apps/web`에서 `npm ci && npm run build`, `models.lock.json`에 적힌 파일만 고정 revision으로 내려받고 SHA-256 확인(발음 분석용 Qwen3-ForcedAligner-0.6B, wav2vec2-lv-60-espeak-cv-ft, CMUdict 포함. 이 세 가지는 없어도 `./app start`가 거부하지 않고 `./app doctor`가 경고만 합니다). 네트워크는 setup에서만 씁니다. `./app start`는 아무것도 내려받지 않고, 모델 파일이나 환경이 없으면 시작을 거부합니다.
+
+처음 시작할 때는 모델 로딩(약 25초)과 시나리오 첫 대사 음성 합성(한 번만, 약 1분)이 끝날 때까지 기다립니다. 첫 대사 음성은 `var/cache/tts/`에 남아 다음부터는 바로 시작합니다.
 
 ## 현재 상태
 
@@ -51,21 +68,6 @@ Apple Silicon에서의 차이 (PRD 기준 프로필은 Linux + NVIDIA):
 
 - 시나리오 문장, 한국어 번역, 모범 표현은 초안입니다. 원어민 검수와 번역 검수가 필요합니다(`content/README.md`).
 - 발음 점수는 없습니다. 모든 결과에서 `pronunciation_score`는 `null`입니다. 선택 구성 요소인 발음 워커(`workers/pronunciation`)가 있으면 녹음형 결과에 단어 위치, 단어별 "내 발음 / 모범 음성" 비교 재생, 억양 곡선(참고 지표)을 보여 주며 판정은 하지 않습니다(`timing_only`). 워커가 없거나 실패하면 `assessment_unavailable`입니다. 단어 등급은 실험 기능(`VR_PRON_EXPERIMENTAL=1`)이고, 보정 데이터가 중국어 모국어 화자(speechocean762)뿐이라 한국인 학습자에 대해서는 검증되지 않았으므로 기본으로 꺼져 있습니다(`docs/pronunciation.md`).
-
-## 빠른 시작
-
-필요한 것: Apple Silicon Mac(검증: M3 Pro 36 GB), 디스크 여유 약 30 GB(모델 약 19 GB, Python 환경 약 5.5 GB), [uv](https://docs.astral.sh/uv/), git, Node.js 22 이상, `brew install llama.cpp`. 선택 구성 요소인 발음 워커는 pyworld를 소스에서 빌드하므로 Xcode Command Line Tools가 필요합니다(없으면 setup이 경고만 하고 발음 분석 없이 설치를 마칩니다).
-
-```sh
-./app setup      # 설치 내용을 보여 주고 y/N으로 동의를 받은 뒤 진행 (--yes: 묻지 않음)
-./app doctor     # 장비, 런타임, 모델 해시, 포트, 음성, 오프라인 준비 상태 표
-./app start      # 워커 예열이 끝나면 http://127.0.0.1:8710 출력
-./app stop       # 진행 중 작업 취소, 워커 종료, 남은 프로세스 정리
-```
-
-`./app setup`이 하는 일: 각 Python 컴포넌트를 잠금 파일 그대로 `uv sync --frozen`(발음 워커는 `workers/pronunciation/setup.sh`), `workers/tts/setup.sh`로 `vendor/CosyVoice`를 고정 커밋에 clone, `apps/web`에서 `npm ci && npm run build`, `models.lock.json`에 적힌 파일만 고정 revision으로 내려받고 SHA-256 확인(발음 분석용 Qwen3-ForcedAligner-0.6B, wav2vec2-lv-60-espeak-cv-ft, CMUdict 포함. 이 세 가지는 없어도 `./app start`가 거부하지 않고 `./app doctor`가 경고만 합니다). 네트워크는 setup에서만 씁니다. `./app start`는 아무것도 내려받지 않고, 모델 파일이나 환경이 없으면 시작을 거부합니다.
-
-처음 시작할 때는 모델 로딩(약 25초)과 시나리오 첫 대사 음성 합성(한 번만, 약 1분)이 끝날 때까지 기다립니다. 첫 대사 음성은 `var/cache/tts/`에 남아 다음부터는 바로 시작합니다.
 
 ## 구조
 

@@ -8,7 +8,7 @@ const when = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', w
 
 /** One stored conversation or attempt: a line in the list, the whole script when opened. */
 export function HistoryRow({ entry, title, partner, actionsDone, onDelete }: { entry: HistoryEntry; title: string | null; partner: string; actionsDone: number; onDelete(): Promise<void> }) {
-  const type = entry.kind === 'session' ? (entry.mode === 'turn_based' ? '턴제 역할극 대화' : '자유 대화') : (TYPE_LABEL[entry.exercise_type ?? ''] ?? '녹음 연습')
+  const type = entry.kind === 'session' ? (entry.mode === 'turn_based' ? '턴제 역할극 대화' : '상황별 대화') : (TYPE_LABEL[entry.exercise_type ?? ''] ?? '녹음 연습')
   const name = title ?? type
   const mine = entry.lines.filter((l) => l.who === 'me').length
   const facts = [title ? type : null, entry.kind === 'session' ? `내가 한 말 ${mine}번` : null, entry.goals ? `목표 ${entry.goals.done}/${entry.goals.total}` : null, entry.feedback.length ? `제안 ${entry.feedback.length}개` : null]

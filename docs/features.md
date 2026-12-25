@@ -13,8 +13,12 @@ Every screenshot below is real app output; for the captures, the learner's lines
 - **A natural voice.** Replies stream sentence by sentence through CosyVoice3, so the AI starts talking before the whole answer exists.
 - **Barge-in.** Start talking while the AI speaks and it stops, marks where it stopped and listens. Only the words it actually said stay in the history.
 - **Hint ladder.** Stuck? Take one step at a time: the Korean meaning of the AI's last line, then key words, then a full example sentence.
-- **Goals and a session summary.** Each scenario has goals that tick off as you reach them. Afterwards you see what you said and a more natural way to say a line, with a "say it again" drill.
+- **Goals and a session summary.** Each scenario has goals that tick off as you reach them. Afterwards you see what you said and a more natural way to say a line, with a "say it again" drill. An unsaved summary stays available for 15 minutes, also after reloading the page.
 - **Type instead.** No microphone, or a quiet room? Start without one, or switch between talking and typing in the middle of a conversation. The AI still answers out loud, and typed lines are marked as typed.
+
+## A call with Haemjji
+
+The home screen starts a short video-style call with Haemjji, a cartoon hamster, about an everyday topic. Press one button to speak, press it again to send; your words appear while you talk. Calls are never graded, give no expression suggestions and are not stored. For suggestions on your own sentences, talk through one of the situations.
 
 ## Recorded practice
 
@@ -29,7 +33,7 @@ Every screenshot below is real app output; for the captures, the learner's lines
 
 With history on, suggested expressions come back after 1, 3, 7 and 14 days. You see only first letters, say the sentence, then check it. The same screen keeps every saved expression and the full script of past conversations, each of which can be deleted on its own, and downloads the history as Markdown or JSON.
 
-Four scenarios so far: ordering at a cafe, asking for directions, hotel check-in and a job interview. Their sentences and translations are drafts that still need native-speaker review ([`content/README.md`](../content/README.md)).
+Eight situations so far: ordering at a cafe, asking for directions, hotel check-in, a job interview, meeting a new friend, choosing snacks, making weekend plans and finding a lost item. Their sentences and translations are drafts that still need native-speaker review ([`content/README.md`](../content/README.md)).
 
 ## Roadmap
 

@@ -727,6 +727,7 @@ async def test_typed_turn_is_answered_like_a_spoken_one(gw):
     ended = await asyncio.to_thread(gw.call, "POST", f"/api/sessions/{session['session_id']}/end", json={})
     user = [t for t in ended.json()["summary"]["turns"] if t["role"] == "user"]
     assert [t["text"] for t in user] == ["Can I get a small latte, please?"] and user[0]["metrics"] is None
+    assert user[0]["typed"] is True  # the summary page tells written from spoken lines after a reload
     assert gw.record["summary_calls"][0][0]["evidence_type"] == "user_confirmed_text"
     rows = gw.svc.db.query("SELECT source FROM transcript_revisions WHERE owner_id = 'typed_1'")
     assert rows == [{"source": "user"}]

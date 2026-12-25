@@ -4,6 +4,7 @@
   download [--only DIR,...]    fetch missing/mismatched model files at the pinned revisions (setup only); --only limits
                                it to models whose local_dir is listed (e.g. models/kokoro,models/Qwen3-ASR-0.6B)
   doctor   [--full]            hardware, runtimes, models, ports, voices, offline readiness as a table
+  disk                         is there room for what setup still has to add? (exit 1 = no)
   preflight                    fast checks before `./app start` (no hashing, no network)
   wait-ready PID [TIMEOUT_S]   poll the gateway's /api/health until realtime mode is available
   mode                         print the configured mode (local | api)
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import platform
 import re
@@ -229,6 +231,38 @@ def cmd_download(args: list[str]) -> int:
     return cmd_verify(["--full"], only)
 
 
+# ---------------------------------------------------------------- disk space
+
+# Decimal GB, as macOS shows them. The environments take about 5.5 GB together (docs/setup.md); the split is an estimate.
+ENV_GB = {"gateway": 0.5, "asr": 1.5, "tts": 2.0, "pron": 1.5}
+SPARE_GB = 4.0  # working room for unpacking, the web build, caches and swap
+
+
+def setup_gb() -> tuple[float, float]:
+    """(models, environments) in GB that `./app setup` still has to add."""
+    todo = {r[0] for r in check_models(full=False, hash_files=False) if r[1] in ("missing", "size", "feature-missing")}
+    models = sum(f["bytes"] for m in lock_models() for f in m["files"] if f"{m['local_dir']}/{f['path']}" in todo)
+    return models / 1e9, sum(gb for name, gb in ENV_GB.items() if not venv_python(name).exists())
+
+
+def disk_row(free_gb: float, models_gb: float, envs_gb: float) -> tuple[bool | None, str]:
+    """(ok, detail) of the disk check: is there room for what setup still has to add?"""
+    add = models_gb + envs_gb
+    if add < 0.1:
+        return (free_gb >= SPARE_GB or None), f"{free_gb:.0f} GB free, everything is installed"
+    need = add + SPARE_GB
+    detail = f"{free_gb:.0f} GB free, ./app setup needs about {need:.0f} GB"
+    if free_gb >= need:
+        return True, detail
+    return False, f"{detail}: free up about {max(1, math.ceil(need - free_gb))} GB more (models {models_gb:.0f}, environments {envs_gb:.1f}, spare {SPARE_GB:.0f})"
+
+
+def cmd_disk(_args: list[str]) -> int:
+    ok, detail = disk_row(shutil.disk_usage(ROOT).free / 1e9, *setup_gb())
+    print(f"Disk: {detail}")
+    return 1 if ok is False else 0
+
+
 # ---------------------------------------------------------------- doctor
 
 
@@ -286,11 +320,10 @@ def rows_doctor(full: bool) -> list[tuple[str, str, str]]:
     # Hardware
     chip = run(["sysctl", "-n", "machdep.cpu.brand_string"]) or platform.processor()
     mem = int(run(["sysctl", "-n", "hw.memsize"]) or 0) / 2**30
-    disk = shutil.disk_usage(ROOT).free / 2**30
     add("hardware", platform.machine() == "arm64" and platform.system() == "Darwin" and mem >= 16,
         f"{platform.system()} {platform.mac_ver()[0]} {platform.machine()}, {chip}, {mem:.0f} GB RAM "
         "(validated profile: Apple M3 Pro 36 GB)")
-    add("disk free", disk >= 5 or None, f"{disk:.0f} GB free")
+    add("disk free", *disk_row(shutil.disk_usage(ROOT).free / 1e9, *setup_gb()))
     gpu = run(["llama-server", "--list-devices"])
     add("metal device", "MTL" in gpu or None, next((line.strip() for line in gpu.splitlines() if "MTL" in line), "no Metal device listed"))
 
@@ -475,6 +508,16 @@ def preflight_api() -> list[str]:
     return problems
 
 
+def model_problems(rows: list[tuple[str, str, str]]) -> list[str]:
+    """One line per model, not per file. Missing optional features do not stop the start (./app doctor lists them)."""
+    count: dict[str, int] = {}
+    for rel, status, _ in rows:
+        if status in ("missing", "size", "hash"):
+            model = "/".join(rel.split("/")[:2])
+            count[model] = count.get(model, 0) + 1
+    return [f"{model}: {n} file(s) not downloaded or damaged" for model, n in count.items()]
+
+
 def cmd_preflight(args: list[str]) -> int:
     if configured_mode(args) == "api":
         problems = preflight_api()
@@ -487,15 +530,13 @@ def cmd_preflight(args: list[str]) -> int:
             problems.append(f"{VENVS[name]} missing")
     if not (ROOT / "vendor/CosyVoice/.git").exists():
         problems.append("vendor/CosyVoice missing")
-    if not shutil.which("llama-server"):
-        problems.append("llama-server not on PATH (brew install llama.cpp)")
     if not (ROOT / "apps/web/dist/index.html").exists():
         problems.append("web build missing (apps/web/dist)")
-    for rel, status, detail in check_models(full=False, hash_files=False):
-        if status in ("missing", "size", "hash"):
-            problems.append(f"model file {rel}: {detail}")
-        elif status == "feature-missing":
-            print(f"  note: optional model file {rel} not downloaded (pronunciation analysis will be unavailable)")
+    problems += model_problems(check_models(full=False, hash_files=False))
+    if problems:
+        print("Not installed yet, or the installation is incomplete. Run: ./app setup")
+    if not shutil.which("llama-server"):  # setup does not install it
+        problems.append("llama-server not on PATH (brew install llama.cpp)")
     for name, port in PORTS.items():
         if name == "pron" and not venv_python("pron").exists():
             continue
@@ -587,7 +628,7 @@ def alive(pid: int) -> bool:
     return "Z" not in run(["ps", "-o", "stat=", "-p", str(pid)])
 
 
-COMMANDS = {"verify": cmd_verify, "download": cmd_download, "doctor": cmd_doctor, "preflight": cmd_preflight,
+COMMANDS = {"verify": cmd_verify, "download": cmd_download, "doctor": cmd_doctor, "disk": cmd_disk, "preflight": cmd_preflight,
             "wait-ready": cmd_wait_ready, "mode": cmd_mode}
 
 if __name__ == "__main__":

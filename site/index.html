@@ -60,14 +60,12 @@
       <span class="brand-name">voice-roleplay</span>
       <span class="brand-ko" lang="ko">말하기 연습</span>
     </a>
-    <nav class="rungs" id="rungs" aria-label="Page steps" data-label-ko="페이지 단계">
-      <svg class="rungs-ic" aria-hidden="true"><use href="#i-hint"/></svg>
-      <a href="#gist" data-rung-link="1" aria-current="step"><b>1<span class="of">/3</span></b> <span data-l="en">The gist</span><span data-l="ko" lang="ko">요점</span></a>
-      <a href="#keywords" data-rung-link="2"><b>2<span class="of">/3</span></b> <span data-l="en">Key words</span><span data-l="ko" lang="ko">핵심 단어</span></a>
-      <a href="#full" data-rung-link="3"><b>3<span class="of">/3</span></b> <span data-l="en">Full example</span><span data-l="ko" lang="ko">전체 예시</span></a>
+    <nav class="rungs" id="rungs" aria-label="On this page" data-label-ko="이 페이지의 내용">
+      <a href="#example" data-rung-link="example"><span data-l="en">Example</span><span data-l="ko" lang="ko">대화 예시</span></a>
+      <a href="#keywords" data-rung-link="features"><span data-l="en">Features</span><span data-l="ko" lang="ko">기능</span></a>
+      <a href="#start" data-rung-link="start"><span data-l="en">Install</span><span data-l="ko" lang="ko">설치</span></a>
     </nav>
     <div class="bar-actions">
-      <a class="bar-link" href="#start"><span data-l="en">Quick start</span><span data-l="ko" lang="ko">빠른 시작</span></a>
       <button class="lang" type="button" id="lang-toggle" aria-label="한국어로 보기" data-label-ko="View in English">
         <span data-l="en" lang="ko">한국어</span><span data-l="ko">English</span>
       </button>
@@ -78,43 +76,25 @@
 </header>
 
 <main id="main">
-  <!-- rung 1: the gist -->
-  <section class="hero" id="gist" data-rung="1" aria-labelledby="hero-title">
+    <section class="hero" id="gist" aria-labelledby="hero-title">
     <div class="hero-top">
       <h1 id="hero-title">
         <span data-l="en">Speak English <span class="loud">out loud.</span></span>
         <span data-l="ko" lang="ko">영어, <span class="loud">소리 내어</span> 말해 보세요.</span>
       </h1>
       <p class="hook">
-        <span data-l="en">Nobody's listening. Not even the cloud.</span>
-        <span data-l="ko" lang="ko">아무도 듣지 않아요. 클라우드도요.</span>
+        <span data-l="en">A Mac app for Korean learners: talk with an AI in English, on your own computer.</span>
+        <span data-l="ko" lang="ko">내 Mac에서 AI와 영어로 대화하는 말하기 연습 앱이에요.</span>
       </p>
     </div>
     <div class="hero-rest">
-      <p class="pitch" data-l="en">A speaking partner for Korean learners of English. Act out real situations with an AI that listens, answers in a natural voice and stops the moment you cut in. Speech recognition, the language model and the voice all run on your Mac, and after setup it works offline.</p>
-      <p class="pitch" data-l="ko" lang="ko">한국어 학습자를 위한 영어 말하기 상대입니다. 실제 상황을 AI와 영어로 주고받으면, AI는 자연스러운 목소리로 답하고 내가 끼어들면 바로 멈춥니다. 음성 인식, 대화 모델, 음성 합성이 모두 내 Mac에서 돌아가고, 설치가 끝나면 인터넷 없이 동작합니다.</p>
+<p class="pitch" data-l="en">Order at a cafe, check in at a hotel, sit a job interview. The AI answers out loud, and when you finish it shows a more natural way to say what you said. Nobody's listening. Not even the cloud.</p>
+<p class="pitch" data-l="ko" lang="ko">카페 주문, 호텔 체크인, 면접 같은 상황에서 말해 보세요. AI가 목소리로 답하고, 끝나면 내가 한 말을 더 자연스러운 표현으로 바꿔 알려 줘요. 아무도 듣지 않아요. 클라우드도요.</p>
       <div class="actions">
-        <a class="btn btn-star" href="https://github.com/cskwork/voice-roleplay" data-star>
-          <svg aria-hidden="true"><use href="#i-star"/></svg>
-          <span data-l="en">Star on GitHub</span><span data-l="ko" lang="ko">GitHub에서 Star</span>
-          <span class="star-count" data-star-count hidden></span>
-        </a>
-        <a class="btn btn-ghost" href="#start">
-          <span data-l="en">Get started</span><span data-l="ko" lang="ko">시작하기</span>
-          <svg aria-hidden="true"><use href="#i-down"/></svg>
-        </a>
+        <a class="btn btn-main" href="#example"><span data-l="en">See an example talk</span><span data-l="ko" lang="ko">대화 예시 보기</span><svg aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn btn-ghost" href="#start"><span data-l="en">Install on my Mac</span><span data-l="ko" lang="ko">내 Mac에 설치하기</span></a>
       </div>
-      <div class="cmd" data-copy-root>
-        <code><span class="prompt" aria-hidden="true">$</span> <span data-copy-text>git clone https://github.com/cskwork/voice-roleplay.git &amp;&amp; cd voice-roleplay &amp;&amp; ./app setup &amp;&amp; ./app start</span></code>
-        <button type="button" class="copy" data-copy aria-label="Copy command" data-label-ko="명령어 복사">
-          <svg aria-hidden="true"><use href="#i-copy"/></svg>
-          <span class="copy-done" aria-live="polite"></span>
-        </button>
-      </div>
-      <p class="fine">
-        <span data-l="en">Apache-2.0. Apple Silicon Mac, validated on an M3 Pro (36 GB). About 30 GB of disk. No account, no telemetry.</span>
-        <span data-l="ko" lang="ko">Apache-2.0. Apple Silicon Mac (M3 Pro 36 GB에서 검증). 디스크 약 30 GB. 계정도, 텔레메트리도 없습니다.</span>
-      </p>
+      <p class="fine"><span data-l="en">You practise in the app after installing it on an Apple Silicon Mac. Installing means pasting commands into Terminal and needs about 25 GB of free disk. You can't practise on this website or on a phone. Free, no account.</span><span data-l="ko" lang="ko">연습은 Apple Silicon Mac에 설치한 뒤에 할 수 있어요. 설치할 때는 터미널에 명령어를 붙여 넣고, 디스크 여유 공간이 약 25 GB 필요해요. 이 웹페이지나 휴대폰에서는 연습할 수 없어요. 무료이고 계정도 필요 없어요.</span></p>
     </div>
 
     <figure class="hero-video">
@@ -125,7 +105,7 @@
         <div class="video-controls">
           <button type="button" class="vbtn" id="v-sound">
             <svg aria-hidden="true"><use href="#i-speaker"/></svg>
-            <span data-l="en">Play with sound</span><span data-l="ko" lang="ko">소리 켜고 보기</span>
+            <span class="when-muted"><span data-l="en">Play with sound</span><span data-l="ko" lang="ko">소리 켜고 보기</span></span><span class="when-loud"><span data-l="en">Turn sound off</span><span data-l="ko" lang="ko">소리 끄기</span></span>
           </button>
           <button type="button" class="vbtn vbtn-icon" id="v-toggle" aria-label="Pause video" data-label-play="Play video" data-label-pause="Pause video" data-label-play-ko="영상 재생" data-label-pause-ko="영상 일시정지">
             <svg aria-hidden="true" class="ic-pause"><use href="#i-pause"/></svg>
@@ -140,22 +120,87 @@
     </figure>
   </section>
 
-  <figure class="window" aria-labelledby="window-cap">
-    <div class="window-bar" aria-hidden="true">
-      <span class="dots"><i></i><i></i><i></i></span>
-      <span class="url"><svg><use href="#i-lock"/></svg>127.0.0.1:8710</span>
+  <section class="example" id="example" data-rung="example" aria-labelledby="ex-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="ex-title"><span data-l="en">One talk, start to finish.</span><span data-l="ko" lang="ko">대화 한 번, 이렇게 흘러가요.</span></h2>
+        <p class="lead" data-l="en">Ordering at a cafe. The AI speaks first, you answer out loud, and the three goals tick off as you reach them.</p>
+<p class="lead" data-l="ko" lang="ko">‘카페에서 주문하기’ 예시예요. AI가 먼저 말을 걸면 소리 내어 답해요. 목표 세 가지는 이룰 때마다 체크돼요.</p>
+      </div>
+      <div class="ex-grid">
+        <ol class="talk">
+          <li class="say ai">
+            <p class="say-who"><span data-l="en">AI barista</span><span data-l="ko" lang="ko">AI 바리스타</span></p>
+            <div class="say-text"><p lang="en">Hi there, welcome to Maple Street Coffee! What can I get started for you today?</p><p class="say-ko" lang="ko">안녕하세요, 메이플 스트리트 커피예요! 무엇을 준비해 드릴까요?</p>
+              <button type="button" class="hear" id="hear"><svg aria-hidden="true"><use href="#i-speaker"/></svg><span data-l="en">Hear the first sentence</span><span data-l="ko" lang="ko">첫 문장 듣기</span></button>
+              <audio id="hear-audio" src="audio/opening.m4a" preload="none"></audio>
+            </div>
+          </li>
+          <li class="say me">
+            <p class="say-who"><span data-l="en">Learner</span><span data-l="ko" lang="ko">학습자</span></p>
+            <div class="say-text"><p lang="en">Hi, can I get a large latte, please?</p><p class="say-ko" lang="ko">라지 라테 한 잔 주시겠어요?</p></div>
+          </li>
+          <li class="say ai">
+            <p class="say-who"><span data-l="en">AI barista</span><span data-l="ko" lang="ko">AI 바리스타</span></p>
+            <div class="say-text"><p lang="en">Sure, a large latte — hot or iced?</p><p class="say-ko" lang="ko">네, 라지 라테요. 따뜻한 걸로 드릴까요, 차가운 걸로 드릴까요?</p></div>
+          </li>
+          <li class="say me">
+            <p class="say-who"><span data-l="en">Learner</span><span data-l="ko" lang="ko">학습자</span></p>
+            <div class="say-text"><p lang="en">Could I have oat milk instead of whole milk?</p><p class="say-ko" lang="ko">일반 우유 대신 오트 우유로 바꿀 수 있을까요?</p></div>
+          </li>
+          <li class="say me">
+            <p class="say-who"><span data-l="en">Learner</span><span data-l="ko" lang="ko">학습자</span></p>
+            <div class="say-text"><p lang="en">How much is that in total?</p><p class="say-ko" lang="ko">모두 얼마예요?</p></div>
+          </li>
+          <li class="say ai">
+            <p class="say-who"><span data-l="en">AI barista</span><span data-l="ko" lang="ko">AI 바리스타</span></p>
+            <div class="say-text"><p lang="en">The total is $5.65 — that's your large latte with oat milk. Ready to go?</p><p class="say-ko" lang="ko">모두 5.65달러예요. 오트 우유를 넣은 라지 라테 맞으시죠?</p></div>
+          </li>
+        </ol>
+        <div class="ex-side">
+          <div class="ex-goals">
+            <h3><span data-l="en">Goals of this talk</span><span data-l="ko" lang="ko">이 대화의 목표</span></h3>
+            <ul>
+              <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-l="en">Order a drink and say the size</span><span data-l="ko" lang="ko">사이즈를 말하며 음료 주문하기</span></li>
+              <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-l="en">Change an option: milk, syrup or a shot</span><span data-l="ko" lang="ko">우유·시럽·샷 추가 등 옵션 바꾸기</span></li>
+              <li><svg aria-hidden="true"><use href="#i-check"/></svg><span data-l="en">Ask for the total or check it</span><span data-l="ko" lang="ko">총 금액을 묻거나 확인하기</span></li>
+            </ul>
+          </div>
+          <div class="ex-tip">
+            <h3><span data-l="en">Then it tells you</span><span data-l="ko" lang="ko">대화가 끝나면 이렇게 알려 줘요</span></h3>
+            <p class="ex-label"><span data-l="en">Said in another cafe talk</span><span data-l="ko" lang="ko">다른 카페 대화에서 말한 부분</span></p>
+            <p class="ex-said" lang="en">I want pay with my phone.</p>
+            <p class="ex-label"><span data-l="en">Say it like this</span><span data-l="ko" lang="ko">이렇게 말해 보세요</span></p>
+            <p class="ex-better" lang="en">I'd like to pay with my phone.</p>
+          </div>
+        </div>
+      </div>
+      <p class="note" data-l="en">Lines from talks captured in the real app on 2026-09-29, shortened. The suggestion comes from another talk in the same situation. The learner's voice was synthetic (macOS <code>say</code>). This page only shows an example; you talk in the installed app.</p>
+<p class="note" data-l="ko" lang="ko">2026-09-29에 실제 앱에서 캡처한 대사를 줄여 옮겼어요. 표현 제안은 같은 상황의 다른 대화에서 나온 것이고, 학습자 목소리는 macOS <code>say</code> 합성 음성이었어요. 여기서는 예시만 볼 수 있고, 말하기 연습은 설치한 앱에서 해요.</p>
     </div>
-    <img src="img/desktop-talk.webp" width="1760" height="1100" fetchpriority="low" decoding="async"
-      alt="The realtime roleplay screen in the cafe scenario. On the left, three conversation goals are ticked off. On the right, the learner and the AI barista take turns in English, ending with the AI saying 'No problem! You can pay with cash or card.' The AI is speaking and a stop (barge-in) button is lit."
-      data-alt-ko="카페 시나리오의 실시간 회화 화면. 왼쪽에는 대화 목표 세 개가 모두 체크되어 있고, 오른쪽에는 학습자와 AI 바리스타가 영어로 주고받은 대화가 있습니다. 마지막 AI 대사는 'No problem! You can pay with cash or card.'이고, AI가 말하는 중이라 멈추기(끼어들기) 버튼이 켜져 있습니다.">
-    <figcaption id="window-cap">
-      <span data-l="en">A real session, captured from the app. The interface is in Korean because it is built for Korean learners; the conversation is in English. For the capture, the learner's lines were spoken by macOS <code>say</code>.</span>
-      <span data-l="ko" lang="ko">실제 앱에서 캡처한 회화 화면입니다. 화면 문구는 한국어, 대화는 영어입니다. 캡처할 때 학습자 대사는 macOS <code>say</code> 합성 음성으로 넣었습니다.</span>
-    </figcaption>
-  </figure>
+  </section>
 
-  <!-- ============================================================ rung 2: key words -->
-  <section class="features" id="keywords" data-rung="2" aria-labelledby="feat-title">
+  <section class="ways" aria-labelledby="ways-title">
+    <div class="wrap">
+      <h2 id="ways-title"><span data-l="en">Two ways to practise.</span><span data-l="ko" lang="ko">연습 방법은 두 가지예요.</span></h2>
+      <div class="ways-grid">
+        <article>
+          <img src="img/app-situations.webp" width="1280" height="800" loading="lazy" decoding="async" alt="The app's situation screen: eight situations on the left, and the cafe situation with a talk button and an example first line on the right." data-alt-ko="앱의 상황별 대화 화면. 왼쪽에 상황 여덟 개, 오른쪽에 카페 상황의 대화하기 버튼과 첫마디 예시가 있습니다.">
+          <h3><span data-l="en">Pick a situation</span><span data-l="ko" lang="ko">상황을 골라 대화하기</span></h3>
+          <p data-l="en">Eight situations: a cafe, asking the way, a hotel, a job interview, a new friend, snacks, weekend plans and a lost item. Afterwards you get suggestions for your own sentences.</p>
+<p data-l="ko" lang="ko">카페, 길 묻기, 호텔, 면접, 새 친구, 간식, 주말 약속, 잃어버린 물건까지 여덟 가지예요. 끝나면 내가 한 말에 대한 표현 제안을 받아요.</p>
+        </article>
+        <article>
+          <img src="img/app-call.webp" width="1280" height="800" loading="lazy" decoding="async" alt="A call with Haemjji, a cartoon hamster. The Korean and English captions show what it just said, and one big button lets you speak." data-alt-ko="햄스터 캐릭터 햄찌와 통화하는 화면. 햄찌가 한 말이 한국어와 영어 자막으로 나오고, 가운데에 말하기 버튼 하나가 있습니다.">
+          <h3><span data-l="en">Call Haemjji the hamster</span><span data-l="ko" lang="ko">햄찌와 통화하기</span></h3>
+          <p data-l="en">A short, light call about an everyday topic. Press one button to speak. No grades and no suggestions.</p>
+<p data-l="ko" lang="ko">일상적인 주제로 짧고 가볍게 통화해요. 버튼 하나를 눌러 말하고, 채점이나 표현 제안은 하지 않아요.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="features" id="keywords" data-rung="features" aria-labelledby="feat-title">
     <div class="wrap">
       <div class="section-head">
         <h2 id="feat-title">
@@ -183,9 +228,9 @@
               <p data-l="en">A caption follows you while you speak and settles into the final transcript when you pause. Over 200 benchmark turns, the first caption appeared within 0.66 s (p95).</p>
               <p data-l="ko" lang="ko">말하는 동안 자막이 따라오고, 말을 멈추면 최종 전사로 바뀝니다. 200턴 벤치마크에서 첫 자막은 0.66초 안에 나왔습니다(p95).</p>
             </div>
-            <div class="shot"><div class="phone"><img src="img/phone-t2-partial.webp" width="720" height="1558" loading="lazy" decoding="async"
-              alt="Cafe roleplay on a phone-sized screen. The AI barista has asked 'Sure, a large latte, hot or iced?' and the learner's reply 'Could I…' is still a dashed live caption marked 'recognising'."
-              data-alt-ko="휴대폰 크기 화면의 카페 역할극. AI 바리스타가 'Sure, a large latte, hot or iced?'라고 물었고, 학습자의 답 'Could I…'가 '인식 중' 표시와 함께 점선 임시 자막으로 보입니다."></div></div>
+            <div class="shot"><div class="mini"><p class="mini-bar" aria-hidden="true"><svg><use href="#i-lock"/></svg>127.0.0.1:8710</p><img src="img/phone-t2-partial.webp" width="720" height="1558" loading="lazy" decoding="async"
+              alt="Cafe roleplay in a narrow window. The AI barista has asked 'Sure, a large latte, hot or iced?' and the learner's reply 'Could I…' is still a dashed live caption marked 'recognising'."
+              data-alt-ko="좁은 창에서 본 카페 역할극. AI 바리스타가 'Sure, a large latte, hot or iced?'라고 물었고, 학습자의 답 'Could I…'가 '인식 중' 표시와 함께 점선 임시 자막으로 보입니다."></div></div>
           </div>
 
           <div class="panel" role="tabpanel" id="p-barge" aria-labelledby="tab-barge" tabindex="0">
@@ -194,9 +239,9 @@
               <p data-l="en">Start talking while the AI is speaking and it stops, marks where it stopped and listens. Only the words it actually said stay in the conversation. Measured stop time was 0.20 s (p95) across 66 barge-ins.</p>
               <p data-l="ko" lang="ko">AI가 말하는 중에 말을 시작하면 AI가 멈추고, 멈춘 위치를 표시한 뒤 내 말을 듣습니다. 실제로 말한 부분만 대화에 남습니다. 끼어들기 66회에서 측정한 정지 시간은 0.20초(p95)였습니다.</p>
             </div>
-            <div class="shot"><div class="phone"><img src="img/phone-barge-cancelled.webp" width="720" height="1558" loading="lazy" decoding="async"
-              alt="Barge-in on a phone-sized screen. The AI line is labelled 'stopped while speaking' with a 'stopped here' marker after 'Of course!', and the learner's new line 'Sorry.' is being recognised."
-              data-alt-ko="휴대폰 크기 화면의 끼어들기. AI 대사에 '말하다 멈춤' 표시와 'Of course!' 뒤의 '여기서 멈춤' 표시가 있고, 학습자의 새 대사 'Sorry.'가 인식 중입니다."></div></div>
+            <div class="shot"><div class="mini"><p class="mini-bar" aria-hidden="true"><svg><use href="#i-lock"/></svg>127.0.0.1:8710</p><img src="img/phone-barge-cancelled.webp" width="720" height="1558" loading="lazy" decoding="async"
+              alt="Barge-in in a narrow window. The AI line is labelled 'stopped while speaking' with a 'stopped here' marker after 'Of course!', and the learner's new line 'Sorry.' is being recognised."
+              data-alt-ko="좁은 창에서 본 끼어들기. AI 대사에 '말하다 멈춤' 표시와 'Of course!' 뒤의 '여기서 멈춤' 표시가 있고, 학습자의 새 대사 'Sorry.'가 인식 중입니다."></div></div>
           </div>
 
           <div class="panel" role="tabpanel" id="p-hints" aria-labelledby="tab-hints" tabindex="0">
@@ -231,9 +276,9 @@
               <p data-l="en">Each scenario has goals, such as asking for the total, and they tick off as you reach them. Afterwards you see what you said, which goals you reached and a more natural way to say a line, with a "say it again" button to practise it right away.</p>
               <p data-l="ko" lang="ko">시나리오마다 "총 금액 물어보기" 같은 목표가 있고, 달성하면 체크됩니다. 대화가 끝나면 내가 한 말, 달성한 목표, 더 자연스러운 표현을 보여 주고, "다시 말하기" 버튼으로 그 문장을 바로 연습할 수 있습니다.</p>
             </div>
-            <div class="shot"><div class="phone"><img src="img/phone-summary-feedback.webp" width="720" height="1558" loading="lazy" decoding="async"
-              alt="Session summary on a phone-sized screen: the learner's lines, three goals marked achieved, and a suggestion to say 'I'd like to pay with my phone.' instead of 'I want pay with my phone.', with a 'say it again' button."
-              data-alt-ko="휴대폰 크기 화면의 세션 요약. 학습자가 한 말, 달성 표시된 목표 세 개, 'I want pay with my phone.' 대신 'I'd like to pay with my phone.'이라고 말해 보라는 제안과 '다시 말하기' 버튼이 있습니다."></div></div>
+            <div class="shot"><div class="mini"><p class="mini-bar" aria-hidden="true"><svg><use href="#i-lock"/></svg>127.0.0.1:8710</p><img src="img/phone-summary-feedback.webp" width="720" height="1558" loading="lazy" decoding="async"
+              alt="Session summary in a narrow window: the learner's lines, three goals marked achieved, and a suggestion to say 'I'd like to pay with my phone.' instead of 'I want pay with my phone.', with a 'say it again' button."
+              data-alt-ko="좁은 창에서 본 세션 요약. 학습자가 한 말, 달성 표시된 목표 세 개, 'I want pay with my phone.' 대신 'I'd like to pay with my phone.'이라고 말해 보라는 제안과 '다시 말하기' 버튼이 있습니다."></div></div>
           </div>
 
           <div class="panel" role="tabpanel" id="p-recorded" aria-labelledby="tab-recorded" tabindex="0">
@@ -242,9 +287,9 @@
               <p data-l="en">Recorded practice has four modes: read a sentence, shadow the model voice, answer freely, or roleplay turn by turn. You get a transcript and written feedback on grammar and phrasing.</p>
               <p data-l="ko" lang="ko">녹음형 연습은 문장 읽기, 따라 말하기, 자유 답변, 턴제 역할극 네 가지입니다. 전사와 함께 문법·표현에 대한 글 피드백을 받습니다.</p>
             </div>
-            <div class="shot"><div class="phone"><img src="img/phone-practice-recording.webp" width="720" height="1558" loading="lazy" decoding="async"
-              alt="Recorded practice on a phone-sized screen, reading mode. The sentence 'I'd like a large cappuccino with oat milk, please.' is shown with a Korean translation and model-voice buttons, and a recording is in progress at 0:01 of 0:30."
-              data-alt-ko="휴대폰 크기 화면의 녹음형 연습(문장 읽기). 'I'd like a large cappuccino with oat milk, please.' 문장과 한국어 번역, 모범 음성 버튼이 있고, 0:30 중 0:01째 녹음 중입니다."></div></div>
+            <div class="shot"><div class="mini"><p class="mini-bar" aria-hidden="true"><svg><use href="#i-lock"/></svg>127.0.0.1:8710</p><img src="img/phone-practice-recording.webp" width="720" height="1558" loading="lazy" decoding="async"
+              alt="Recorded practice in a narrow window, reading mode. The sentence 'I'd like a large cappuccino with oat milk, please.' is shown with a Korean translation and model-voice buttons, and a recording is in progress at 0:01 of 0:30."
+              data-alt-ko="좁은 창에서 본 녹음형 연습(문장 읽기). 'I'd like a large cappuccino with oat milk, please.' 문장과 한국어 번역, 모범 음성 버튼이 있고, 0:30 중 0:01째 녹음 중입니다."></div></div>
           </div>
 
           <div class="panel" role="tabpanel" id="p-compare" aria-labelledby="tab-compare" tabindex="0">
@@ -253,15 +298,15 @@
               <p data-l="en">Tap a word to play your own recording of it, then the model voice saying the same word. A pitch contour lays both intonation lines side by side. It is a reference for your ear. There is no pronunciation score.</p>
               <p data-l="ko" lang="ko">단어를 누르면 그 단어의 내 녹음과 모범 음성을 차례로 들을 수 있습니다. 억양 곡선은 두 억양을 나란히 보여 줍니다. 귀로 비교하기 위한 참고 자료이고, 발음 점수는 없습니다.</p>
             </div>
-            <div class="shot"><div class="phone"><img src="img/phone-result-pron.webp" width="720" height="1558" loading="lazy" decoding="async"
-              alt="Recorded-practice result on a phone-sized screen. The word 'cappuccino' is selected, showing its length and 'my take' and 'model voice' play buttons. Below is a pitch contour comparing the learner's recording and the model voice, labelled 'reference only, not a score'."
-              data-alt-ko="휴대폰 크기 화면의 녹음형 결과. 'cappuccino' 단어가 선택되어 길이와 '내 발음', '모범 음성' 재생 버튼이 보입니다. 아래에는 '참고 지표 · 점수 아님' 표시와 함께 내 녹음과 모범 음성의 억양 곡선이 있습니다."></div></div>
+            <div class="shot"><div class="mini"><p class="mini-bar" aria-hidden="true"><svg><use href="#i-lock"/></svg>127.0.0.1:8710</p><img src="img/phone-result-pron.webp" width="720" height="1558" loading="lazy" decoding="async"
+              alt="Recorded-practice result in a narrow window. The word 'cappuccino' is selected, showing its length and 'my take' and 'model voice' play buttons. Below is a pitch contour comparing the learner's recording and the model voice, labelled 'reference only, not a score'."
+              data-alt-ko="좁은 창에서 본 녹음형 결과. 'cappuccino' 단어가 선택되어 길이와 '내 발음', '모범 음성' 재생 버튼이 보입니다. 아래에는 '참고 지표 · 점수 아님' 표시와 함께 내 녹음과 모범 음성의 억양 곡선이 있습니다."></div></div>
           </div>
         </div>
       </div>
 
-      <p class="scenarios" data-l="en">Four scenarios so far: ordering at a cafe, asking for directions, hotel check-in and a job interview. Their sentences and translations are drafts waiting for native-speaker review.</p>
-      <p class="scenarios" data-l="ko" lang="ko">지금은 시나리오 네 개가 있습니다: 카페 주문, 길 묻기, 호텔 체크인, 면접. 문장과 번역은 원어민 검수를 기다리는 초안입니다.</p>
+<p class="scenarios" data-l="en">Pictures are from the app in a narrow browser window on a Mac, captured on 2026-09-29. Scenario sentences and translations are drafts waiting for native-speaker review.</p>
+<p class="scenarios" data-l="ko" lang="ko">그림은 Mac의 브라우저 창을 좁게 줄여 2026-09-29에 캡처한 앱 화면이에요. 상황별 문장과 번역은 원어민 검수를 기다리는 초안이에요.</p>
     </div>
   </section>
 
@@ -299,8 +344,95 @@
     </div>
   </section>
 
-  <!-- ============================================================ rung 3: full example -->
-  <section class="how" id="full" data-rung="3" aria-labelledby="how-title">
+  <section class="start" id="start" data-rung="start" aria-labelledby="start-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="start-title"><span data-l="en">Install it on your Mac.</span><span data-l="ko" lang="ko">내 Mac에 설치하기</span></h2>
+        <p class="lead" data-l="en">Check the list first, then paste the commands into the Terminal app. No Mac? You can still <a href="#example">read the example talk</a> and watch the video above.</p>
+<p class="lead" data-l="ko" lang="ko">먼저 필요한 것을 확인하고, 터미널 앱에 명령어를 붙여 넣으세요. Mac이 없다면 이 페이지에서 <a href="#example">대화 예시</a>와 소개 영상까지만 볼 수 있어요.</p>
+      </div>
+      <div class="start-grid">
+      <div class="reqs">
+        <h3><span data-l="en">You need</span><span data-l="ko" lang="ko">필요한 것</span></h3>
+        <ul>
+          <li data-l="en">An Apple Silicon Mac. Tested on an M3 Pro with 36 GB; smaller machines are untested.</li>
+          <li data-l="ko" lang="ko">Apple Silicon Mac. M3 Pro 36 GB에서 테스트했고, 더 작은 사양은 테스트하지 않았습니다.</li>
+          <li data-l="en">About 25 GB of free disk: models take about 15 GB, Python environments about 5.5 GB, and the rest is working room. <code>./app setup</code> stops and tells you if there is not enough.</li>
+          <li data-l="ko" lang="ko">디스크 여유 약 25 GB (모델 약 15 GB, Python 환경 약 5.5 GB, 나머지는 작업 공간). 모자라면 <code>./app setup</code>이 설치하지 않고 알려 줘요.</li>
+          <li data-l="en"><a href="https://docs.astral.sh/uv/">uv</a>, git, Node.js 22+ and <code>brew install llama.cpp</code></li>
+          <li data-l="ko" lang="ko"><a href="https://docs.astral.sh/uv/">uv</a>, git, Node.js 22 이상, <code>brew install llama.cpp</code></li>
+          <li data-l="en">Optional: Xcode Command Line Tools, for the word-timing worker</li>
+          <li data-l="ko" lang="ko">선택: 단어 위치 워커용 Xcode Command Line Tools</li>
+          <li data-l="en">A headset. Echo from speakers can trigger barge-in.</li>
+          <li data-l="ko" lang="ko">헤드셋. 스피커 에코가 끼어들기로 인식될 수 있습니다.</li>
+          <li data-l="en">Network during setup only. <code>./app start</code> downloads nothing and refuses to start if a model file is missing.</li>
+          <li data-l="ko" lang="ko">네트워크는 설치할 때만 씁니다. <code>./app start</code>는 아무것도 내려받지 않고, 모델 파일이 없으면 시작하지 않습니다.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="terminal" data-copy-root>
+          <div class="terminal-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>zsh</span>
+            <button type="button" class="copy" data-copy aria-label="Copy commands" data-label-ko="명령어 복사"><svg aria-hidden="true"><use href="#i-copy"/></svg><span class="copy-done" aria-live="polite"></span></button>
+          </div>
+<pre data-copy-text><span class="c-com"><span data-l="en"># 1. get the app</span><span data-l="ko" lang="ko"># 1. 앱 받기</span></span>
+<span class="c-cmd">git clone https://github.com/cskwork/voice-roleplay.git</span>
+<span class="c-cmd">cd voice-roleplay</span>
+<span class="c-com"><span data-l="en"># 2. install: lists everything, then asks y/N</span><span data-l="ko" lang="ko"># 2. 설치: 내려받을 것을 보여 주고 y/N으로 물어봐요</span></span>
+<span class="c-cmd">./app setup</span>
+<span class="c-com"><span data-l="en"># 3. start, then open http://127.0.0.1:8710</span><span data-l="ko" lang="ko"># 3. 시작한 뒤 브라우저에서 http://127.0.0.1:8710 열기</span></span>
+<span class="c-cmd">./app start</span></pre>
+        </div>
+        <p class="note" data-l="en"><code>./app doctor</code> checks your machine, model hashes, ports and offline readiness. <code>./app stop</code> cancels running work and shuts every worker down. The first start takes about 25 s to load models, plus about a minute once per scenario to synthesise its opening line.</p>
+        <p class="note" data-l="ko" lang="ko"><code>./app doctor</code>는 장비, 모델 해시, 포트, 오프라인 준비 상태를 확인합니다. <code>./app stop</code>은 진행 중인 작업을 취소하고 워커를 모두 종료합니다. 처음 시작할 때 모델 로딩에 약 25초, 시나리오마다 첫 대사 음성 합성에 한 번 약 1분이 걸립니다.</p>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq-wrap">
+      <h2 id="faq-title"><span data-l="en">Questions</span><span data-l="ko" lang="ko">자주 묻는 질문</span></h2>
+      <div class="faq-list">
+        <details>
+          <summary><span data-l="en">Does it grade my pronunciation?</span><span data-l="ko" lang="ko">발음을 채점하나요?</span></summary>
+          <p data-l="en">No. Every result has <code>pronunciation_score: null</code>. With the optional word-timing worker installed, recorded practice shows where each word fell, lets you compare your take with the model voice, and draws a pitch contour. None of that is a judgement. <a href="https://github.com/cskwork/voice-roleplay/blob/main/docs/pronunciation.md">Why there's no score yet</a></p>
+          <p data-l="ko" lang="ko">아니요. 모든 결과에서 <code>pronunciation_score</code>는 <code>null</code>입니다. 선택 구성 요소인 단어 위치 워커가 있으면 녹음형 결과에서 단어 위치, 내 발음과 모범 음성 비교, 억양 곡선을 보여 주지만 판정은 하지 않습니다. <a href="https://github.com/cskwork/voice-roleplay/blob/main/docs/pronunciation.md">아직 점수가 없는 이유</a></p>
+        </details>
+        <details>
+          <summary><span data-l="en">Does it really work offline?</span><span data-l="ko" lang="ko">정말 인터넷 없이 되나요?</span></summary>
+          <p data-l="en">Yes, after <code>./app setup</code>. Setup is the only step that uses the network: it downloads the pinned model files and checks each SHA-256. At runtime the workers start in offline mode and the page loads nothing from outside your machine.</p>
+          <p data-l="ko" lang="ko">네, <code>./app setup</code> 이후에는 됩니다. 네트워크는 설치 단계에서만 씁니다. 고정된 모델 파일을 내려받고 SHA-256을 하나씩 확인합니다. 실행 중에는 워커가 오프라인 모드로 시작하고, 화면도 외부에서 아무것도 불러오지 않습니다.</p>
+        </details>
+        <details>
+          <summary><span data-l="en">Windows, Linux or an Intel Mac?</span><span data-l="ko" lang="ko">Windows, Linux, Intel Mac에서도 되나요?</span></summary>
+          <p data-l="en">Only Apple Silicon Macs have been tested. The code has a Linux + NVIDIA path (vLLM for speech recognition), but nobody has run it yet. Reports from other hardware are very welcome.</p>
+          <p data-l="ko" lang="ko">테스트한 것은 Apple Silicon Mac뿐입니다. 코드에는 Linux + NVIDIA 경로(음성 인식에 vLLM)가 있지만 아직 아무도 실행해 보지 않았습니다. 다른 장비에서 돌려 본 결과를 알려 주시면 큰 도움이 됩니다.</p>
+        </details>
+        <details>
+          <summary><span data-l="en">How much memory does it need?</span><span data-l="ko" lang="ko">메모리는 얼마나 필요한가요?</span></summary>
+          <p data-l="en">During the 200-turn benchmark the five processes used about 22.7 GB with everything loaded. That was on a 36 GB Mac. It may run on less, but that hasn't been tried.</p>
+          <p data-l="ko" lang="ko">200턴 벤치마크 중 모든 모델을 올린 다섯 프로세스가 약 22.7 GB를 썼습니다. 36 GB Mac 기준이며, 더 적은 메모리에서 되는지는 확인하지 않았습니다.</p>
+        </details>
+        <details>
+          <summary><span data-l="en">Can I use it on my phone?</span><span data-l="ko" lang="ko">휴대폰에서도 쓸 수 있나요?</span></summary>
+          <p data-l="en">No. The interface has a mobile layout, but the app binds to 127.0.0.1 on your Mac and is not reachable from other devices. There is no phone app.</p>
+          <p data-l="ko" lang="ko">아니요. 화면은 모바일 크기에도 맞춰져 있지만, 앱은 Mac의 127.0.0.1에만 열려 다른 기기에서 접속할 수 없습니다. 휴대폰 앱은 없습니다.</p>
+        </details>
+        <details>
+          <summary><span data-l="en">Why is the interface in Korean?</span><span data-l="ko" lang="ko">왜 화면이 한국어인가요?</span></summary>
+          <p data-l="en">It is built for Korean learners, so tips, translations and feedback are in Korean. The conversation itself is in English.</p>
+          <p data-l="ko" lang="ko">한국어 학습자를 위해 만들었기 때문에 안내, 번역, 피드백이 한국어입니다. 대화는 영어로 합니다.</p>
+        </details>
+        <details>
+          <summary><span data-l="en">Can I reuse the code?</span><span data-l="ko" lang="ko">코드를 가져다 써도 되나요?</span></summary>
+          <p data-l="en">Yes. The code and content are licensed under the <a href="https://github.com/cskwork/voice-roleplay/blob/main/LICENSE">Apache License 2.0</a>. The models and voices are not part of that licence and keep their own terms, listed in the credits below.</p>
+          <p data-l="ko" lang="ko">네. 코드와 콘텐츠는 <a href="https://github.com/cskwork/voice-roleplay/blob/main/LICENSE">Apache License 2.0</a>을 따릅니다. 모델과 음성은 이 라이선스에 포함되지 않고, 아래 출처에 적힌 각자의 조건을 따릅니다.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" id="full" aria-labelledby="how-title">
     <div class="wrap">
       <div class="section-head">
         <h2 id="how-title">
@@ -407,88 +539,6 @@
           <li data-l="en">A test run on Linux with an NVIDIA GPU</li>
           <li data-l="ko" lang="ko">Linux + NVIDIA GPU에서 실행 검증</li>
         </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="start" id="start" aria-labelledby="start-title">
-    <div class="wrap start-grid">
-      <div>
-        <h2 id="start-title">
-          <span data-l="en">Up and running in three commands.</span>
-          <span data-l="ko" lang="ko">명령어 세 개면 됩니다.</span>
-        </h2>
-        <div class="terminal" data-copy-root>
-          <div class="terminal-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>zsh</span>
-            <button type="button" class="copy" data-copy aria-label="Copy commands" data-label-ko="명령어 복사"><svg aria-hidden="true"><use href="#i-copy"/></svg><span class="copy-done" aria-live="polite"></span></button>
-          </div>
-<pre data-copy-text><span class="c-cmd">git clone https://github.com/cskwork/voice-roleplay.git</span>
-<span class="c-cmd">cd voice-roleplay</span>
-<span class="c-cmd">./app setup</span>   <span class="c-com"># lists what it installs, asks y/N</span>
-<span class="c-cmd">./app start</span>   <span class="c-com"># then open http://127.0.0.1:8710</span></pre>
-        </div>
-        <p class="note" data-l="en"><code>./app doctor</code> checks your machine, model hashes, ports and offline readiness. <code>./app stop</code> cancels running work and shuts every worker down. The first start takes about 25 s to load models, plus about a minute once per scenario to synthesise its opening line.</p>
-        <p class="note" data-l="ko" lang="ko"><code>./app doctor</code>는 장비, 모델 해시, 포트, 오프라인 준비 상태를 확인합니다. <code>./app stop</code>은 진행 중인 작업을 취소하고 워커를 모두 종료합니다. 처음 시작할 때 모델 로딩에 약 25초, 시나리오마다 첫 대사 음성 합성에 한 번 약 1분이 걸립니다.</p>
-      </div>
-      <div class="reqs">
-        <h3><span data-l="en">You need</span><span data-l="ko" lang="ko">필요한 것</span></h3>
-        <ul>
-          <li data-l="en">An Apple Silicon Mac. Tested on an M3 Pro with 36 GB; smaller machines are untested.</li>
-          <li data-l="ko" lang="ko">Apple Silicon Mac. M3 Pro 36 GB에서 테스트했고, 더 작은 사양은 테스트하지 않았습니다.</li>
-          <li data-l="en">About 30 GB of free disk: models take about 19 GB and Python environments about 5.5 GB.</li>
-          <li data-l="ko" lang="ko">디스크 여유 약 30 GB (모델 약 19 GB, Python 환경 약 5.5 GB).</li>
-          <li data-l="en"><a href="https://docs.astral.sh/uv/">uv</a>, git, Node.js 22+ and <code>brew install llama.cpp</code></li>
-          <li data-l="ko" lang="ko"><a href="https://docs.astral.sh/uv/">uv</a>, git, Node.js 22 이상, <code>brew install llama.cpp</code></li>
-          <li data-l="en">Optional: Xcode Command Line Tools, for the word-timing worker</li>
-          <li data-l="ko" lang="ko">선택: 단어 위치 워커용 Xcode Command Line Tools</li>
-          <li data-l="en">A headset. Echo from speakers can trigger barge-in.</li>
-          <li data-l="ko" lang="ko">헤드셋. 스피커 에코가 끼어들기로 인식될 수 있습니다.</li>
-          <li data-l="en">Network during setup only. <code>./app start</code> downloads nothing and refuses to start if a model file is missing.</li>
-          <li data-l="ko" lang="ko">네트워크는 설치할 때만 씁니다. <code>./app start</code>는 아무것도 내려받지 않고, 모델 파일이 없으면 시작하지 않습니다.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="faq" id="faq" aria-labelledby="faq-title">
-    <div class="wrap faq-wrap">
-      <h2 id="faq-title"><span data-l="en">Questions</span><span data-l="ko" lang="ko">자주 묻는 질문</span></h2>
-      <div class="faq-list">
-        <details>
-          <summary><span data-l="en">Does it grade my pronunciation?</span><span data-l="ko" lang="ko">발음을 채점하나요?</span></summary>
-          <p data-l="en">No. Every result has <code>pronunciation_score: null</code>. With the optional word-timing worker installed, recorded practice shows where each word fell, lets you compare your take with the model voice, and draws a pitch contour. None of that is a judgement. <a href="https://github.com/cskwork/voice-roleplay/blob/main/docs/pronunciation.md">Why there's no score yet</a></p>
-          <p data-l="ko" lang="ko">아니요. 모든 결과에서 <code>pronunciation_score</code>는 <code>null</code>입니다. 선택 구성 요소인 단어 위치 워커가 있으면 녹음형 결과에서 단어 위치, 내 발음과 모범 음성 비교, 억양 곡선을 보여 주지만 판정은 하지 않습니다. <a href="https://github.com/cskwork/voice-roleplay/blob/main/docs/pronunciation.md">아직 점수가 없는 이유</a></p>
-        </details>
-        <details>
-          <summary><span data-l="en">Does it really work offline?</span><span data-l="ko" lang="ko">정말 인터넷 없이 되나요?</span></summary>
-          <p data-l="en">Yes, after <code>./app setup</code>. Setup is the only step that uses the network: it downloads the pinned model files and checks each SHA-256. At runtime the workers start in offline mode and the page loads nothing from outside your machine.</p>
-          <p data-l="ko" lang="ko">네, <code>./app setup</code> 이후에는 됩니다. 네트워크는 설치 단계에서만 씁니다. 고정된 모델 파일을 내려받고 SHA-256을 하나씩 확인합니다. 실행 중에는 워커가 오프라인 모드로 시작하고, 화면도 외부에서 아무것도 불러오지 않습니다.</p>
-        </details>
-        <details>
-          <summary><span data-l="en">Windows, Linux or an Intel Mac?</span><span data-l="ko" lang="ko">Windows, Linux, Intel Mac에서도 되나요?</span></summary>
-          <p data-l="en">Only Apple Silicon Macs have been tested. The code has a Linux + NVIDIA path (vLLM for speech recognition), but nobody has run it yet. Reports from other hardware are very welcome.</p>
-          <p data-l="ko" lang="ko">테스트한 것은 Apple Silicon Mac뿐입니다. 코드에는 Linux + NVIDIA 경로(음성 인식에 vLLM)가 있지만 아직 아무도 실행해 보지 않았습니다. 다른 장비에서 돌려 본 결과를 알려 주시면 큰 도움이 됩니다.</p>
-        </details>
-        <details>
-          <summary><span data-l="en">How much memory does it need?</span><span data-l="ko" lang="ko">메모리는 얼마나 필요한가요?</span></summary>
-          <p data-l="en">During the 200-turn benchmark the five processes used about 22.7 GB with everything loaded. That was on a 36 GB Mac. It may run on less, but that hasn't been tried.</p>
-          <p data-l="ko" lang="ko">200턴 벤치마크 중 모든 모델을 올린 다섯 프로세스가 약 22.7 GB를 썼습니다. 36 GB Mac 기준이며, 더 적은 메모리에서 되는지는 확인하지 않았습니다.</p>
-        </details>
-        <details>
-          <summary><span data-l="en">Can I use it on my phone?</span><span data-l="ko" lang="ko">휴대폰에서도 쓸 수 있나요?</span></summary>
-          <p data-l="en">No. The interface has a mobile layout, but the app binds to 127.0.0.1 on your Mac and is not reachable from other devices. There is no phone app.</p>
-          <p data-l="ko" lang="ko">아니요. 화면은 모바일 크기에도 맞춰져 있지만, 앱은 Mac의 127.0.0.1에만 열려 다른 기기에서 접속할 수 없습니다. 휴대폰 앱은 없습니다.</p>
-        </details>
-        <details>
-          <summary><span data-l="en">Why is the interface in Korean?</span><span data-l="ko" lang="ko">왜 화면이 한국어인가요?</span></summary>
-          <p data-l="en">It is built for Korean learners, so tips, translations and feedback are in Korean. The conversation itself is in English.</p>
-          <p data-l="ko" lang="ko">한국어 학습자를 위해 만들었기 때문에 안내, 번역, 피드백이 한국어입니다. 대화는 영어로 합니다.</p>
-        </details>
-        <details>
-          <summary><span data-l="en">Can I reuse the code?</span><span data-l="ko" lang="ko">코드를 가져다 써도 되나요?</span></summary>
-          <p data-l="en">Yes. The code and content are licensed under the <a href="https://github.com/cskwork/voice-roleplay/blob/main/LICENSE">Apache License 2.0</a>. The models and voices are not part of that licence and keep their own terms, listed in the credits below.</p>
-          <p data-l="ko" lang="ko">네. 코드와 콘텐츠는 <a href="https://github.com/cskwork/voice-roleplay/blob/main/LICENSE">Apache License 2.0</a>을 따릅니다. 모델과 음성은 이 라이선스에 포함되지 않고, 아래 출처에 적힌 각자의 조건을 따릅니다.</p>
-        </details>
       </div>
     </div>
   </section>

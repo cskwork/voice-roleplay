@@ -10,7 +10,7 @@
   // ---------------------------------------------------------------- language toggle
   var titles = {
     en: document.title,
-    ko: 'voice-roleplay (말하기 연습): 내 Mac에서만 도는 영어 말하기 연습'
+    ko: '말하기 연습 (voice-roleplay): 내 Mac에서 AI와 영어로 대화하는 앱'
   };
   function applyLang(l) {
     doc.setAttribute('data-lang', l);
@@ -41,13 +41,17 @@
   var frame = video && video.closest('.video-frame');
   var btnSound = document.getElementById('v-sound');
   var btnToggle = document.getElementById('v-toggle');
+  var hear = document.getElementById('hear-audio');
 
   function syncVideoLabel() {
     if (!btnToggle || !video) return;
     var paused = video.paused;
     var key = 'data-label-' + (paused ? 'play' : 'pause') + (lang() === 'ko' ? '-ko' : '');
     btnToggle.setAttribute('aria-label', btnToggle.getAttribute(key));
-    if (frame) frame.classList.toggle('is-paused', paused);
+    if (frame) {
+      frame.classList.toggle('is-paused', paused);
+      frame.classList.toggle('is-loud', !video.muted);
+    }
   }
   function play() {
     video.preload = 'auto';
@@ -64,22 +68,41 @@
       else window.addEventListener('load', play, { once: true });
     }
     syncVideoLabel();
+    // First press: from the beginning with sound. Second press: sound off, the picture goes on.
     btnSound.addEventListener('click', function () {
-      video.currentTime = 0;
-      video.muted = false;
-      video.loop = false;
-      play();
-      btnSound.hidden = true;
+      if (video.muted) {
+        if (hear) hear.pause();
+        video.currentTime = 0;
+        video.muted = false;
+        video.loop = false;
+        play();
+      } else {
+        video.muted = true;
+        video.loop = true;
+      }
+      syncVideoLabel();
     });
     video.addEventListener('ended', function () {
       video.muted = true;
       video.loop = true;
-      btnSound.hidden = false;
       syncVideoLabel();
     });
     btnToggle.addEventListener('click', function () {
       if (video.paused) play(); else video.pause();
     });
+  }
+
+  // ---------------------------------------------------------------- the AI's voice in the example talk
+  var btnHear = document.getElementById('hear');
+  if (btnHear && hear) {
+    btnHear.addEventListener('click', function () {
+      if (video && !video.muted) { video.muted = true; video.loop = true; syncVideoLabel(); }
+      hear.currentTime = 0;
+      var p = hear.play();
+      if (p && p.catch) p.catch(function () {});
+    });
+    hear.addEventListener('play', function () { btnHear.classList.add('is-on'); });
+    ['pause', 'ended'].forEach(function (e) { hear.addEventListener(e, function () { btnHear.classList.remove('is-on'); }); });
   }
 
   // ---------------------------------------------------------------- copy buttons
@@ -137,7 +160,7 @@
     panels.forEach(function (p, j) { p.hidden = j !== 0; });
   });
 
-  // ---------------------------------------------------------------- hint ladder in the top bar: which rung are we on?
+  // ---------------------------------------------------------------- top bar: which part of the page are we on?
   var rungNav = document.getElementById('rungs');
   var rungs = Array.prototype.slice.call(document.querySelectorAll('[data-rung]'));
   if (rungNav && rungs.length) {
@@ -146,10 +169,10 @@
     function update() {
       ticking = false;
       var line = window.innerHeight * 0.45;
-      var current = rungs[0].getAttribute('data-rung');
+      var current = null;
       rungs.forEach(function (r) { if (r.getBoundingClientRect().top <= line) current = r.getAttribute('data-rung'); });
       links.forEach(function (a) {
-        if (a.getAttribute('data-rung-link') === current) a.setAttribute('aria-current', 'step');
+        if (a.getAttribute('data-rung-link') === current) a.setAttribute('aria-current', 'true');
         else a.removeAttribute('aria-current');
       });
     }
@@ -166,7 +189,7 @@
     fetch('https://api.github.com/repos/cskwork/voice-roleplay', { headers: { Accept: 'application/vnd.github+json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (!d || typeof d.stargazers_count !== 'number') return;
+        if (!d || !(d.stargazers_count > 0)) return;
         var n = d.stargazers_count;
         var label = n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(n);
         counts.forEach(function (el) {

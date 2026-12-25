@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import type { Difficulty } from '../lib/types'
+import { picked } from '../lib/tabStore'
 import { navigate, useApp } from '../state'
 import { BEAT, CallSession, dialAdvice, IDLE, runningContext, type CallPhase, type CallSnapshot, type Voice } from './callSession'
 import './call.css'
@@ -15,7 +16,16 @@ type CloseReason = 'done' | 'quit' | 'error'
 
 function closeCall(reason: CloseReason): void {
   if (EMBEDDED) window.parent.postMessage({ source: 'voice-roleplay', type: 'call-closed', reason }, location.origin)
-  else navigate('home')
+  else {
+    navigate('home')
+    // The review already took the address of the home screen (leaveCallAddress): say that the screen changes now.
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  }
+}
+
+/** The review is what is left of a call that is not stored: reloading must not dial again. */
+function leaveCallAddress(): void {
+  if (!EMBEDDED) history.replaceState(null, '', '#/home')
 }
 
 export function Call({ callId, opts }: { callId: string; opts: string }) {
@@ -62,7 +72,7 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
   const quitFace = useRef<HTMLDivElement>(null)
   const ham = useRef<HTMLDivElement>(null)
   const caption = useRef<HTMLSpanElement>(null)
-  const speak = useRef<HTMLButtonElement>(null)
+  const screen = useRef<HTMLElement>(null)
   const settings = useRef<HTMLDialogElement>(null)
   const quit = useRef<HTMLDialogElement>(null)
   const startRef = useRef<() => Promise<void>>(async () => {})
@@ -110,7 +120,7 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
           let floor = 0.008
           stage.onFrame = () => {
             const level = call.micLevel
-            speak.current?.style.setProperty('--lv', Math.min(1, level / 0.16).toFixed(2))
+            screen.current?.style.setProperty('--lv', Math.min(1, level / 0.16).toFixed(2))
             floor += (Math.min(level, floor * 3) - floor) * 0.02
             const now = performance.now()
             if (level > Math.max(0.012, floor * 2.4)) heard = now
@@ -123,12 +133,13 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
           }
         } else if (before === 'listening') {
           stage.onFrame = null
-          speak.current?.style.removeProperty('--lv')
+          screen.current?.style.removeProperty('--lv')
         }
         if (p === 'ended') {
           stage.onFrame = null
           stage.quiet()
           const { endedBy, lines, title } = call.snapshot
+          if (lines.length) leaveCallAddress()
           if (lines.some((l) => l.who === 'me') && title) pastCalls.add({ title, at: new Date(), lines })
           if (endedBy === 'bye') {
             rotateTopic()
@@ -188,6 +199,7 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
   }, [review])
 
   const dialing = s.phase === 'dialing'
+  const myTurn = s.phase === 'listening' || s.phase === 'sending' || s.phase === 'thinking'
   const [shown, spoken, off] = LABEL[s.phase]
   const progress = s.phase === 'ended' && s.endedBy === 'bye' ? 100 : 10 + (s.turn / s.turns) * 80
 
@@ -221,7 +233,7 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
           </div>
         </main>
 
-        <main className={`hc-screen hc-call ${leaving ? 'out' : ''}`} data-state={s.phase} inert={dialing || review} aria-labelledby="hc-call-title">
+        <main ref={screen} className={`hc-screen hc-call ${leaving ? 'out' : ''}`} data-state={s.phase} inert={dialing || review} aria-labelledby="hc-call-title">
           <h1 className="sr-only" id="hc-call-title">
             햄찌와 통화 중
           </h1>
@@ -236,7 +248,15 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
               <div className="bar" role="progressbar" aria-label="통화 진행" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
                 <span style={{ inlineSize: `${progress}%` }} />
               </div>
+              <button type="button" className="chip-btn end" onClick={askQuit}>
+                <HangIcon />
+                <span>끊기</span>
+              </button>
             </div>
+            <div className="captions-stack">
+            <p className="tip" role="status">
+              {s.tip}
+            </p>
             {captions && s.line && (
               <div className="caption">
                 {gloss && (
@@ -254,16 +274,20 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
                 </span>
               </div>
             )}
-            <p className="tip" role="status">
-              {s.tip}
-            </p>
+            {myTurn && (
+              <div className="mine">
+                <span className="levels" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+                <span lang={captions && s.mine ? 'en' : 'ko'}>{(captions && s.mine) || (s.phase === 'listening' ? '듣고 있어요. 영어로 말해 보세요.' : '받아쓰고 있어요…')}</span>
+              </div>
+            )}
+            </div>
           </div>
           <div className="controls">
             <button type="button" className="side" aria-disabled={!session?.canReplay} onClick={() => session?.replayLast()}>
               <ReplayIcon />
               <span>다시 듣기</span>
             </button>
-            <SpeakButton refTo={speak} off={off} label={spoken} phase={s.phase} press={() => session?.press()}>
+            <SpeakButton off={off} label={spoken} phase={s.phase} press={() => session?.press()}>
               {shown}
             </SpeakButton>
             <button type="button" className="side" aria-pressed={captions} onClick={() => setCaptions(!captions)}>
@@ -276,19 +300,16 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
           </p>
         </main>
 
-        {review && session && <Review s={s} session={session} gloss={gloss} />}
+        {review && session && <Review s={s} session={session} gloss={gloss} callId={callId} />}
       </div>
 
-      <dialog ref={settings} className="hc-sheet" aria-labelledby="hc-set-title" onClose={(e) => chose(e.currentTarget) === 'end' && askQuit()}>
+      <dialog ref={settings} className="hc-sheet" aria-labelledby="hc-set-title" >
         <h1 id="hc-set-title">설정</h1>
         <Switch label="우리말 뜻 보기" on={gloss} set={setGloss} />
         <Switch label="천천히 말하기" note="다음 말부터 바뀌어요" on={s.slow} set={(on) => session?.setSlow(on)} />
         <form method="dialog">
           <button className="hc-btn" autoFocus>
             다 됐어요
-          </button>
-          <button className="hc-btn text danger" value="end">
-            통화 끝내기
           </button>
         </form>
       </dialog>
@@ -310,7 +331,7 @@ function CallRun({ callId, difficulty, micDeviceId, again }: { callId: string; d
 }
 
 /** Tap to start, tap to send; or hold while speaking and let go to send. */
-function SpeakButton({ refTo, off, label, phase, press, children }: { refTo: React.RefObject<HTMLButtonElement | null>; off: boolean; label: string; phase: CallPhase; press(): void; children: ReactNode }) {
+function SpeakButton({ off, label, phase, press, children }: { off: boolean; label: string; phase: CallPhase; press(): void; children: ReactNode }) {
   const hold = useRef({ timer: 0, held: false, eat: false })
   const up = () => {
     const h = hold.current
@@ -335,7 +356,6 @@ function SpeakButton({ refTo, off, label, phase, press, children }: { refTo: Rea
   return (
     <button
       type="button"
-      ref={refTo}
       className="hc-btn speak"
       aria-disabled={off}
       aria-label={label}
@@ -373,7 +393,9 @@ function SpeakButton({ refTo, off, label, phase, press, children }: { refTo: Rea
   )
 }
 
-function Review({ s, session, gloss }: { s: CallSnapshot; session: CallSession; gloss: boolean }) {
+function Review({ s, session, gloss, callId }: { s: CallSnapshot; session: CallSession; gloss: boolean; callId: string }) {
+  const { scenario } = useApp()
+  const same = scenario(callId)
   const title = useRef<HTMLHeadingElement>(null)
   const cache = useRef(new Map<string, string | null>())
   useEffect(() => title.current?.focus({ preventScroll: true }), [])
@@ -398,10 +420,26 @@ function Review({ s, session, gloss }: { s: CallSnapshot; session: CallSession; 
         {s.endedBy === 'bye' && <p className="earn">통화 완료 · 내가 {mine}번 말했어요</p>}
         <p className="hint">낱말을 누르면 뜻이 나와요. 이 대화는 저장하지 않아요.</p>
         <TalkList lines={lines} canHear={(l) => session.canHear(l)} hear={(l) => session.replayLine(l)} gloss={meaning} />
+        {!EMBEDDED && (
+          <section className="next" aria-labelledby="hc-next-title">
+            <h2 id="hc-next-title">내 문장을 어떻게 고치면 좋을까요?</h2>
+            <p>햄찌와의 통화에서는 채점도, 표현 제안도 하지 않아요. {same ? `‘${same.title_ko}’를 상황별 대화로 하면` : '상황별 대화를 하면'} 끝난 뒤 내가 한 말을 더 자연스러운 표현으로 바꿔 보여 줘요.</p>
+            <button
+              type="button"
+              className="hc-btn"
+              onClick={() => {
+                if (same) picked.set({ scene: same.scenario_id })
+                navigate('more')
+              }}
+            >
+              {same ? '이 상황으로 대화하고 표현 제안 받기' : '표현 제안 받는 대화 고르기'}
+            </button>
+          </section>
+        )}
       </div>
       <div className="foot">
-        <button type="button" className="hc-btn" onClick={() => closeCall(s.endedBy === 'bye' ? 'done' : s.endedBy === 'quit' ? 'quit' : 'error')}>
-          계속하기
+        <button type="button" className={`hc-btn ${EMBEDDED ? '' : 'quiet'}`} onClick={() => closeCall(s.endedBy === 'bye' ? 'done' : s.endedBy === 'quit' ? 'quit' : 'error')}>
+          {EMBEDDED ? '계속하기' : '홈으로'}
         </button>
       </div>
     </main>

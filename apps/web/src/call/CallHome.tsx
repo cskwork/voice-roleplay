@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api } from '../lib/api'
 import { toApiError } from '../lib/errors'
 import type { CallInfo, Difficulty } from '../lib/types'
+import { RecentSummary } from '../components/RecentSummary'
+import { sceneOrder } from '../screens/Home'
+import { picked as pickedScene } from '../lib/tabStore'
 import { navigate, useApp } from '../state'
 import './call.css'
 import { pastCalls, topicOfTheCall, type PastCall } from './history'
@@ -12,7 +15,7 @@ import { transferNotice } from '../lib/privacy'
 const LEVEL: Record<Difficulty, string> = { easy: '쉬움', normal: '보통', hard: '도전' }
 
 export function CallHome() {
-  const { health, healthError, settings } = useApp()
+  const { health, healthError, settings, scenarios } = useApp()
   const [calls, setCalls] = useState<CallInfo[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
@@ -55,6 +58,7 @@ export function CallHome() {
       <section className="hero">
         <div className="say">
           <h1 id="hc-home-title">햄찌 토크</h1>
+          <p className="what">햄스터 캐릭터 햄찌와 영어로 짧게 통화해요. 채점은 하지 않아요.</p>
           <p className={`online ${why ? 'wait' : ''}`}>
             <span className="dot" aria-hidden="true" />
             {why ?? '햄찌 · 전화 받을 수 있어요'}
@@ -89,9 +93,10 @@ export function CallHome() {
       </section>
 
       <div className="rest">
+        <RecentSummary />
         <details className="pick">
           <summary>
-            주제·난이도 바꾸기 <small>{call ? `${call.title_ko} · ${LEVEL[level]}` : ''}</small>
+            통화 주제·난이도 바꾸기 <small>{call ? `${call.title_ko} · ${LEVEL[level]}` : ''}</small>
           </summary>
           <fieldset className="levels">
             <legend>난이도</legend>
@@ -106,9 +111,36 @@ export function CallHome() {
           <TopicList title="상황극" list={roles} chosen={call} choose={setPicked} />
         </details>
 
-        <section className="recents" aria-labelledby="hc-recents-title">
-          <h2 id="hc-recents-title">이번 연습의 통화</h2>
-          {recents.length === 0 && <p className="empty">아직 통화가 없어요. 통화를 마치면 여기에서 다시 볼 수 있고, 창을 닫으면 사라져요.</p>}
+        {scenarios.length > 0 && (
+          <section className="scenes" aria-labelledby="hc-scenes-title">
+            <div className="scenes-head">
+              <h2 id="hc-scenes-title">상황을 골라 대화하기</h2>
+              <p>카페, 호텔, 면접처럼 정해진 상황에서 말해요. 대화를 마치면 더 자연스러운 표현을 알려 줘요.</p>
+            </div>
+            <ul>
+              {sceneOrder(scenarios).slice(0, 4).map((sc) => (
+                <li key={sc.scenario_id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      pickedScene.set({ scene: sc.scenario_id })
+                      navigate('more')
+                    }}
+                  >
+                    <b>{sc.title_ko}</b>
+                    <small>{sc.goals[0]?.ko}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <a className="more" href="#/more">
+              상황 {scenarios.length}개 모두 보기
+            </a>
+          </section>
+        )}
+
+        {recents.length > 0 && <section className="recents" aria-labelledby="hc-recents-title">
+          <h2 id="hc-recents-title">방금 한 통화 <small>창을 닫거나 새로 고치면 사라져요</small></h2>
           <ul>
             {recents.map((c) => (
               <li key={c.at.getTime()}>
@@ -121,11 +153,7 @@ export function CallHome() {
               </li>
             ))}
           </ul>
-        </section>
-
-        <a className="more" href="#/more">
-          다른 연습: 상황별 말하기 · 자유 대화 · 녹음 연습
-        </a>
+        </section>}
       </div>
 
       <dialog ref={pastDialog} className="hc-sheet tall" aria-labelledby="hc-past-title" onClose={() => setPast(null)}>

@@ -286,7 +286,7 @@ session started while the job was being analysed.
     ends the realtime session, §7). The TTS cache warm-up pauses while a realtime session is active; `./app start` waits until
     every opening line is cached.
   - `POST /api/sessions/{id}/end` → `{"session_id", "state": "ended", "summary": {"items": [≤3 feedback], "goals", "status": "ok|held|unavailable",
-    "reason", "turns": [{turn_id, turn_index, role, text, transcript_revision, spoken_segments, playback_status, metrics}],
+    "reason", "turns": [{turn_id, turn_index, role, text, transcript_revision, spoken_segments, playback_status, metrics, typed}],
     "pronunciation_score": null, "pronunciation_status": "assessment_unavailable"}}` (realtime turns are never sent to the
     pronunciation worker, §12).
   - Jobs (`GET/DELETE /api/jobs/{id}`, submit, transcript PATCH) → `{"job_id", "attempt_id", "kind": "analyze|reanalyze", "state",
@@ -314,7 +314,8 @@ Server-side end: when the gateway ends a connected session it sends `session.sta
 reply gets `response.cancelled`), then closes the socket with `4000` reason `session_ended` (`POST /api/sessions/{id}/end`
 or `session.end`, possibly from another tab) or `4001` reason `session_superseded` (the learner started something new, §7).
 Clients treat both as a normal end, not a connection error. The summary stays available through `POST .../end` or
-`GET /api/sessions/{id}` for 15 min (longer only with history opt-in).
+`GET /api/sessions/{id}` for 15 min (longer only with history opt-in). The web client keeps only the session id in
+the tab (`sessionStorage`) and asks `POST .../end` again after a reload; the words themselves are never stored in the browser.
 A close before accept becomes an HTTP 403 handshake response in uvicorn, so a real client (browser, raw upgrade) sees
 a refused handshake without the code; only in-process ASGI test clients see the codes (checked in `tests/e2e`, AT-20).
 

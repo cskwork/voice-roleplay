@@ -14,8 +14,8 @@ import { Talk } from './screens/Talk'
 import { useApp, useRoute } from './state'
 
 const NAV = [
-  ['home', '햄찌 통화'],
-  ['more', '다른 연습'],
+  ['home', '홈'],
+  ['more', '상황별 대화'],
   ['review', '복습'],
   ['setup', '장비 점검'],
   ['settings', '설정'],
@@ -53,7 +53,6 @@ export function App() {
   const current = route[0] ?? 'setup'
   const inTalk = current === 'talk'
   const inLesson = current === 'lesson'
-  const learning = inTalk || inLesson || current === 'home' || current === 'more' || current === 'review'
   const routeKey = route.join('/')
   // A new screen starts at its top, not at the previous screen's scroll position.
   useEffect(() => {
@@ -63,7 +62,7 @@ export function App() {
   // A call takes the whole window: no menu around it.
   if (current === 'call') return <Call key={routeKey} callId={route[1] ?? ''} opts={route[2] ?? ''} />
   return (
-    <div className={`shell ${learning ? 'shell-learning' : ''} ${inTalk ? 'shell-fixed' : ''}`} >
+    <div className={`shell shell-learning ${inTalk ? 'shell-fixed' : ''}`}>
       <a className="skip" href="#main-content" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus() }}>
         본문으로 건너뛰기
       </a>

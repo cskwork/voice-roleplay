@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ModelAudio } from '../components/ModelAudio'
 import { Icon, type IconName } from '../components/Icon'
+import { RecentSummary } from '../components/RecentSummary'
 import { TextTurn } from '../components/TextTurn'
 import { ActionButton, Badge, LevelMeter, Notice } from '../components/ui'
 import { api } from '../lib/api'
 import type { Caption } from '../lib/captions'
 import { toApiError } from '../lib/errors'
 import { ENDED_NOTICE, guardSessionEnd, type LeaveGuard } from '../lib/sessionEnd'
+import { recentSession } from '../lib/tabStore'
+import { takeStart } from '../lib/talkStart'
 import type { Difficulty, Scenario } from '../lib/types'
 import { RealtimeSession, type HintView, type InputMode, type ServerState, type Snapshot } from '../session/realtimeSession'
 import { navigate, useApp, useVoiceId } from '../state'
@@ -289,6 +292,8 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
   const [hintLevel, setHintLevel] = useState(0)
   const alive = useRef(true)
   const leave = useRef<LeaveGuard | null>(null)
+  const finished = useRef(false)
+  const sessionOpts = `${difficulty}:${historyOptIn ? 1 : 0}`
 
   useEffect(() => {
     alive.current = true
@@ -302,11 +307,18 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
     if (!session) return
     const guard = guardSessionEnd(session.sessionId, { end: api.endSession, endOnUnload: api.endSessionOnUnload })
     leave.current = guard
+    // Left or reloaded in the middle: the summary can still be opened (components/RecentSummary).
+    const remember = () => {
+      if (session.snapshot.captions.some((c) => c.kind === 'user' && c.final && c.text.trim())) recentSession.set({ sessionId: session.sessionId, scenarioId, opts: sessionOpts, endedAt: Date.now() })
+    }
+    window.addEventListener('pagehide', remember)
     return () => {
+      window.removeEventListener('pagehide', remember)
+      if (!finished.current) remember()
       session.shutdown()
       guard.release()
     }
-  }, [session])
+  }, [session, scenarioId, sessionOpts])
 
   const begin = async (inputMode: InputMode) => {
     if (!sc) return
@@ -329,11 +341,24 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
     }
   }
 
+  // Arrived through [대화하기]: that was the decision, no second start button.
+  const [arrived] = useState(() => takeStart(scenarioId))
+  const auto = useRef(arrived)
+  useEffect(() => {
+    if (!auto.current || !sc) return
+    const mode = auto.current
+    auto.current = null
+    void begin(mode)
+  })
+
   const finish = async () => {
     if (!session || !sc) return
     setEnding(true)
     leave.current?.markEnded()
     session.shutdown()
+    const ended = { sessionId: session.sessionId, scenarioId: sc.scenario_id, opts: sessionOpts, endedAt: Date.now() }
+    finished.current = true
+    recentSession.set(ended) // before the request: a reload while the summary is written still finds it
     let summary = null
     let error = null
     try {
@@ -342,7 +367,7 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
       error = toApiError(e).messageKo
     }
     const said = session.snapshot.captions.flatMap((c) => (c.kind === 'user' && c.final && c.text.trim() ? [{ text: c.text.trim(), typed: c.typed === true }] : []))
-    app.setLastSession({ sessionId: session.sessionId, scenarioId: sc.scenario_id, opts: `${difficulty}:${historyOptIn ? 1 : 0}`, said, summary, error, historyOptIn, endedAt: Date.now() })
+    app.setLastSession({ ...ended, said, summary, error, historyOptIn })
     navigate('summary')
   }
 
@@ -357,25 +382,26 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
 
   if (!session) {
     const rt = app.health?.modes.realtime
+    if (arrived && !startError)
+      return (
+        <main className="page narrow talk-connecting" aria-labelledby="talk-title">
+          <span className="partner-symbol" aria-hidden="true"><Icon name="hand" size={30} /></span>
+          <h1 id="talk-title">{sc.title_ko}</h1>
+          <p className="lead" role="status">대화를 연결하고 있어요…</p>
+          {arrived === 'voice' && <p className="muted">마이크를 허용하면 상대방이 먼저 말을 걸어요. 헤드셋을 쓰면 더 잘 들려요.</p>}
+          <a className="btn btn-ghost" href="#/more">취소</a>
+        </main>
+      )
     return (
       <main className="page narrow talk-welcome" aria-labelledby="talk-title">
         <header className="page-head">
           <h1 id="talk-title">{sc.title_ko}</h1>
           <p className="page-meta">
-            <Badge tone="brand">자유 대화</Badge> <Badge>난이도 {DIFFICULTY_LABEL[difficulty]}</Badge> <Badge>{historyOptIn ? '기록 저장' : '기록 저장 안 함'}</Badge>
+            <Badge tone="brand">상황별 대화</Badge> <Badge>난이도 {DIFFICULTY_LABEL[difficulty]}</Badge> <Badge>{historyOptIn ? '기록 저장' : '기록 저장 안 함'}</Badge>
           </p>
           <p className="lead">{sc.setting_ko}</p>
         </header>
-        <section className="talk-scene" aria-label="대화 미리보기">
-          <Roles sc={sc} />
-          <div className="learning-partner"><span className="partner-symbol" aria-hidden="true"><Icon name="hand" size={24} /></span><span>{sc.ai_role_ko}가 먼저 말해요</span></div>
-          <p className="talk-opening" lang="en">{sc.opening_line.en}</p>
-          <p className="muted">{sc.opening_line.ko}</p>
-          <ModelAudio voiceId={voiceId} source={{ textId: sc.opening_line.text_id, text: sc.opening_line.en }} ttsReady={app.health?.components.tts?.ready ?? false} label="첫마디 미리 듣기" />
-          <details className="talk-plan"><summary>이번 대화에서 해볼 말 {sc.goals.length}개</summary><GoalList sc={sc} goals={[]} /></details>
-        </section>
-        <p className="talk-help-first">첫마디가 떠오르지 않으면 AI가 묻는 말을 들어 보세요. 대화 중 [힌트]를 누르면 뜻 → 핵심 단어 → 예시 문장 순서로 도와줘요.</p>
-        <Notice icon="headset">헤드셋을 쓰면 AI 목소리가 마이크로 다시 들어가지 않아 더 자연스럽게 대화할 수 있어요.</Notice>
+        <RecentSummary />
         {startError && <Notice tone="danger" icon="alert">{startError}</Notice>}
         <div className="page-actions">
           <ActionButton
@@ -384,7 +410,7 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
             onClick={() => void begin('voice')}
             disabledReason={starting ? '연결하는 중…' : rt && !rt.available ? rt.reason_ko ?? '실시간 회화를 지금 사용할 수 없어요' : !app.health ? '모델 상태를 확인하는 중이에요' : null}
           >
-            자유 대화 시작하기
+            대화 시작하기
           </ActionButton>
           <button type="button" className="btn btn-lg" onClick={() => void begin('text')} disabled={starting || !rt?.available}>
             <Icon name="keyboard" /> 마이크 없이 글로 시작하기
@@ -393,6 +419,14 @@ export function Talk({ scenarioId, opts }: { scenarioId: string; opts: string })
             돌아가기
           </a>
         </div>
+        <section className="talk-scene" aria-label="대화 미리보기">
+          <div className="learning-partner"><span className="partner-symbol" aria-hidden="true"><Icon name="hand" size={24} /></span><span>{sc.ai_role_ko}의 첫마디예요</span></div>
+          <p className="talk-opening" lang="en">{sc.opening_line.en}</p>
+          <p className="muted">{sc.opening_line.ko}</p>
+          <ModelAudio voiceId={voiceId} source={{ textId: sc.opening_line.text_id, text: sc.opening_line.en }} ttsReady={app.health?.components.tts?.ready ?? false} label="첫마디 미리 듣기" />
+          <details className="talk-plan"><summary>이번 대화에서 해볼 말 {sc.goals.length}개</summary><GoalList sc={sc} goals={[]} /></details>
+        </section>
+        <p className="talk-help-first">대화 중에 막히면 [힌트]를 누르세요. 뜻 → 핵심 단어 → 예시 문장 순서로 도와줘요. 헤드셋을 쓰면 AI 목소리가 마이크로 다시 들어가지 않아요.</p>
       </main>
     )
   }

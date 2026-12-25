@@ -319,7 +319,7 @@ class SessionManager:
             "reason": result.get("reason"),
             "turns": [
                 {k: t.get(k) for k in ("turn_id", "turn_index", "role", "text", "transcript_revision",
-                                        "spoken_segments", "playback_status", "metrics")}
+                                        "spoken_segments", "playback_status", "metrics", "typed")}
                 for t in session.turns
             ],
             "pronunciation_score": None,

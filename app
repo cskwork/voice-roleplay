@@ -106,8 +106,9 @@ cmd_setup() {
       Qwen3-4B-Instruct-2507 Q4_K_M GGUF ~2.4 GB; for pronunciation analysis Qwen3-ForcedAligner-0.6B ~1.8 GB,
       wav2vec2-lv-60-espeak-cv-ft ~1.3 GB, CMUdict ~3.6 MB)
      and verify every file's SHA-256
-This uses the network (PyPI, GitHub, npm, Hugging Face) and about 25 GB of disk (models ~18 GB, environments ~5.5 GB). After setup the app runs offline.
+This uses the network (PyPI, GitHub, npm, Hugging Face) and needs about 25 GB of free disk (models ~15 GB, environments ~5.5 GB, the rest is working room). After setup the app runs offline.
 EOF
+  "$PYTHON" "$TOOL" disk || die "not enough free disk space; nothing was installed"
   if [ $yes -ne 1 ]; then
     [ -t 0 ] || die "no terminal to ask for consent; re-run with --yes to agree non-interactively"
     read -r -p "Continue? [y/N] " answer
@@ -152,7 +153,7 @@ cmd_start() {
   fi
   say "Checking installation..."
   if ! "$PYTHON" "$TOOL" preflight; then
-    die "cannot start (fix the items above; run ./app setup for missing files, ./app stop for a previous run)"
+    die "cannot start: fix the items above (missing files: ./app setup; port in use by a previous run: ./app stop)"
   fi
   mkdir -p "$RUN_DIR" "$LOG_DIR"
   if [ "$("$PYTHON" "$TOOL" mode)" = "api" ]; then

@@ -18,8 +18,8 @@
 
 Speaking out loud is the part of language practice most learners skip. A human partner can feel like too
 much, and cloud practice apps send every word you say to a server. voice-roleplay gives Korean learners of
-English a patient partner for everyday situations (cafe, directions, hotel check-in, job interview). Speech
-recognition, the language model and the voice all run on the learner's own Mac, bound to `127.0.0.1`. After
+English a patient partner for everyday situations (eight so far, from a cafe order to a job
+interview), plus short ungraded calls with Haemjji, a cartoon hamster. Speech recognition, the language model and the voice all run on the learner's own Mac, bound to `127.0.0.1`. After
 `./app setup`, nothing needs the network.
 
 The engineering problem is a full-duplex voice loop on a laptop. It needs live partial captions while you
@@ -92,7 +92,7 @@ the latency budget, model loading and failure handling. The wire contract is in
 
 ## Run locally
 
-Requires an Apple Silicon Mac, uv, git, Node.js 22+, `brew install llama.cpp` and about 30 GB of disk.
+Requires an Apple Silicon Mac, uv, git, Node.js 22+, `brew install llama.cpp` and about 25 GB of free disk.
 Details: [`docs/setup.md`](docs/setup.md).
 
 ```sh
@@ -104,7 +104,7 @@ cd voice-roleplay
 ./app stop
 ```
 
-These launcher commands were not re-run for this README: setup downloads about 19 GiB of models. The tests
+These launcher commands were not re-run for this README: setup downloads about 15 GB of models. The tests
 below were run.
 
 ### API mode (no big local models)
