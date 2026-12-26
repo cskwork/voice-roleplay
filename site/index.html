@@ -323,8 +323,8 @@
       </div>
       <ul class="facts">
         <li><svg aria-hidden="true"><use href="#i-lock"/></svg>
-          <p data-l="en">Every server listens on 127.0.0.1 only. There is no LAN or cloud mode.</p>
-          <p data-l="ko" lang="ko">모든 서버가 127.0.0.1에만 바인딩합니다. LAN이나 클라우드 모드는 없습니다.</p></li>
+          <p data-l="en">Every server listens on 127.0.0.1 only, and with the standard setup on this page nothing you say or write leaves your Mac. The optional <a href="https://github.com/cskwork/voice-roleplay#api-mode-no-big-local-models">API mode</a> is different: it sends the conversation text to an online AI service, and your voice too if you add an OpenAI key.</p>
+          <p data-l="ko" lang="ko">모든 서버가 127.0.0.1에만 바인딩하고, 이 페이지에서 안내하는 기본 설치에서는 말하거나 쓴 내용이 Mac 밖으로 나가지 않습니다. 따로 켜는 <a href="https://github.com/cskwork/voice-roleplay#api-mode-no-big-local-models">API 모드</a>는 다릅니다. 대화 글을 온라인 AI 서비스로 보내고, OpenAI 키를 넣으면 목소리도 보냅니다.</p></li>
         <li><svg aria-hidden="true"><use href="#i-disk"/></svg>
           <p data-l="en">Microphone audio is never written to disk. A recording is released from memory when its job ends, fails or is cancelled.</p>
           <p data-l="ko" lang="ko">마이크 음성은 디스크에 쓰지 않습니다. 녹음은 작업이 끝나거나 실패·취소되면 메모리에서 해제됩니다.</p></li>
@@ -400,8 +400,8 @@
         </details>
         <details>
           <summary><span data-l="en">Does it really work offline?</span><span data-l="ko" lang="ko">정말 인터넷 없이 되나요?</span></summary>
-          <p data-l="en">Yes, after <code>./app setup</code>. Setup is the only step that uses the network: it downloads the pinned model files and checks each SHA-256. At runtime the workers start in offline mode and the page loads nothing from outside your machine.</p>
-          <p data-l="ko" lang="ko">네, <code>./app setup</code> 이후에는 됩니다. 네트워크는 설치 단계에서만 씁니다. 고정된 모델 파일을 내려받고 SHA-256을 하나씩 확인합니다. 실행 중에는 워커가 오프라인 모드로 시작하고, 화면도 외부에서 아무것도 불러오지 않습니다.</p>
+          <p data-l="en">Yes, after <code>./app setup</code>, unless you choose the optional API mode, which needs the internet. In the standard mode, setup is the only step that uses the network: it downloads the pinned model files and checks each SHA-256. At runtime the workers start in offline mode and the page loads nothing from outside your machine.</p>
+          <p data-l="ko" lang="ko">네, <code>./app setup</code> 이후에는 됩니다. 따로 고르는 API 모드만 인터넷이 필요합니다. 기본 모드에서는 네트워크를 설치 단계에서만 씁니다. 고정된 모델 파일을 내려받고 SHA-256을 하나씩 확인합니다. 실행 중에는 워커가 오프라인 모드로 시작하고, 화면도 외부에서 아무것도 불러오지 않습니다.</p>
         </details>
         <details>
           <summary><span data-l="en">Windows, Linux or an Intel Mac?</span><span data-l="ko" lang="ko">Windows, Linux, Intel Mac에서도 되나요?</span></summary>
